@@ -2,216 +2,514 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Money">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Household money planner</title>
-<meta name="claude:search" content="A private household finance tracker for assets, loans, income, expenses and future goals. It shows net worth, a retirement and education funding gap, and what-if tests, in INR or AED. It is also a net worth and FIRE planner.">
 <style>
-:root{--bg:#f3f6f5;--card:#fff;--ink:#14252a;--mute:#566a70;--line:#d5dfdd;--acc:#0b6e6a;--good:#1d7a46;--bad:#b3372f;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f191b;--card:#172427;--ink:#e6efee;--mute:#9db1b5;--line:#2b3d41;--acc:#4cc3bc;--good:#6fd49a;--bad:#ff8a80;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f191b;--card:#172427;--ink:#e6efee;--mute:#9db1b5;--line:#2b3d41;--acc:#4cc3bc;--good:#6fd49a;--bad:#ff8a80;color-scheme:dark}
+:root{--bg:#f3f6f5;--card:#fff;--ink:#14252a;--mute:#566a70;--line:#d5dfdd;--acc:#0b6e6a;--good:#1d7a46;--bad:#b3372f;--liq:#2457a8;--non:#a8500f;--warn:#a8500f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f191b;--card:#172427;--ink:#e6efee;--mute:#9db1b5;--line:#2b3d41;--acc:#4cc3bc;--good:#6fd49a;--bad:#ff8a80;--liq:#7aa7f0;--non:#e79a5a;--warn:#e79a5a;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:720px;margin:0 auto;padding:0 16px 150px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:26px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}h3{font-size:15px;margin:16px 0 6px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+button{cursor:pointer;border-radius:999px;font-size:15px;min-height:40px;white-space:nowrap}h2 button,h3 button{font-weight:500}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.primary{background:var(--acc);color:var(--card);border-color:var(--acc)}
+.card,ul{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 10px}.card{padding:14px 16px;display:block}.card p{margin:6px 0}
+.hero{background:var(--acc);color:var(--card);border-radius:20px;padding:18px 20px;margin:6px 0 10px}.hero .big{font-size:32px;font-weight:600}.hero .mute{color:inherit}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.tile{color:#fff;border-radius:16px;padding:12px 14px;font-size:14px;min-width:0}.tile .v{font-size:23px;font-weight:600;line-height:1.25}.tile .s{font-size:13px}.tile.wide{grid-column:1/-1}.tile.wide>.v{font-size:30px}.tile .line{border-top:1px solid #ffffff47;padding:7px 0;margin-top:5px;font-size:15px}
+.t-teal{background:#0b6e6a}.t-blue{background:#2457a8}.t-orange{background:#a8500f}.t-green{background:#1d7a46}.t-red{background:#b3372f}.t-purple{background:#6a3d9a}.t-indigo{background:#3b4a9e}.t-pink{background:#a02c5c}.t-slate{background:#4a5f68}
+.auto{color:var(--mute);font-size:13px;margin:4px 2px 0}.mv{position:relative;padding-left:34px}.mv::before{content:"";position:absolute;left:14px;top:20px;width:11px;height:11px;border-radius:50%;background:var(--good)}.m-warn::before{background:var(--warn)}.m-bad::before{background:var(--bad)}
+.cr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:15px}.cr b{overflow-wrap:anywhere}.cr>:last-child:not(:first-child){flex-shrink:0}a{color:var(--acc);overflow-wrap:anywhere}button.big{width:100%;margin-top:14px;min-height:48px}
+.mute{color:var(--mute);font-size:14px}.good{color:var(--good)}.bad{color:var(--bad)}
+.r{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.r>span:last-child:not(:first-child){text-align:right}
+ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line);align-items:center;min-height:56px}li:first-child{border-top:0}li>span:last-child:not(:first-child){text-align:right;flex-shrink:0;max-width:50%}li.edit{cursor:pointer}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+.bar{height:8px;margin:2px 0 8px}.bar i{display:block;height:100%;min-width:2px;background:var(--acc);border-radius:0 4px 4px 0}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}.key i{display:inline-block;width:18px;margin-right:6px;vertical-align:middle;border-top:3px solid var(--acc)}.key .k2{border-top:2px dashed var(--mute)}
+#chart{cursor:pointer;display:block}.short{display:flex;align-items:flex-end;gap:2px;height:70px;border-bottom:1px solid var(--line);margin-top:8px}.short i{flex:1;background:var(--bad);border-radius:3px 3px 0 0}
+.try{border-color:var(--acc)}.yr{border-top:1px solid var(--line);padding:5px 0}
+summary{cursor:pointer;padding:6px 0;color:var(--acc)}details.card{padding:6px 16px}details.card summary{color:var(--ink);padding:8px 0;list-style:none}details.card summary::-webkit-details-marker{display:none}details.card summary span::after{content:" ▾";color:var(--mute)}details.card[open]{padding-bottom:14px}
+label{display:block;margin:10px 0;font-size:14px;color:var(--mute)}label input,label select{display:block;width:100%;color:var(--ink);font-size:16px;margin-top:3px}input[type=range]{padding:0;accent-color:var(--acc);height:32px;border:0;background:none}textarea{width:100%;margin-top:10px}label b{color:var(--ink)}
+#curw{display:flex;align-items:center;gap:8px;margin:0}#curw[hidden]{display:none}#curw select{width:auto;margin:0;border-radius:999px;font-weight:600}
+.ax>span:nth-child(2):not(:last-child){text-align:center}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;width:min(440px,94vw);max-height:88vh;overflow:auto}dialog::backdrop{background:#0008}dialog .row:last-child{position:sticky;bottom:-16px;background:var(--card);padding:10px 0}
+#pickl button{display:block;width:100%;margin-top:8px;min-height:46px}#pickx{width:100%;margin-top:16px}
+@media (max-width:600px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0}}
+#nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(7,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#nav button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:10px;padding:6px 0;font-size:11px;min-width:0;color:var(--mute);background:none}#nav button[aria-current="true"]{color:var(--acc);background:var(--bg);font-weight:600}
+#nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#fab{position:fixed;z-index:3;right:max(16px,calc(50% - 344px));bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:28px;line-height:1;padding:0;box-shadow:0 4px 14px #0005}#msg:empty{display:none}#msg{font-weight:600}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 </head>
 <body>
-<style>
-main{max-width:860px;margin:0 auto;padding:16px}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-h1{font-size:20px;margin:0}h2{font-size:16px;margin:24px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 11px}
-button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-nav{display:flex;gap:4px;overflow-x:auto;margin:14px 0;border-bottom:1px solid var(--line)}
-nav button{border:0;background:none;border-radius:0;border-bottom:3px solid transparent;color:var(--mute);white-space:nowrap}
-nav button[aria-current="true"]{border-color:var(--acc);color:var(--ink);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
-.big{font-size:24px;font-weight:600}.mute{color:var(--mute);font-size:13px}.good{color:var(--good)}.bad{color:var(--bad)}
-.bar{height:7px;background:var(--line);border-radius:4px;margin:8px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px}
-li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid var(--line);align-items:center}
-li:first-child{border-top:0}li>span:last-child{text-align:right;white-space:nowrap}
-li.edit{cursor:pointer}
-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(420px,92vw)}
-dialog::backdrop{background:#0008}
-label{display:block;margin:8px 0;font-size:13px;color:var(--mute)}
-label input,label select{display:block;width:100%;color:var(--ink);font-size:15px;margin-top:2px}
-.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
-.primary{background:var(--acc);color:var(--card);border-color:var(--acc)}
-#msg{color:var(--bad)}
-</style>
-<style>
-header{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0}
-#nav{position:fixed;z-index:3;left:0;right:0;bottom:0;margin:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-#nav button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:10px;padding:6px 0;font-size:11px}
-#nav button[aria-current="true"]{color:var(--acc);background:var(--bg)}
-#nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-main{padding-bottom:150px}
-.card,ul{border-radius:16px}.card{padding:16px}li{min-height:56px}button{border-radius:999px}
-.hero{background:var(--acc);color:var(--card);border-radius:20px;padding:20px;margin:6px 0 10px}.hero .big{font-size:34px}.hero .mute{color:inherit}
-#fab{position:fixed;z-index:3;right:max(16px,calc(50% - 414px));bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:28px;line-height:1;padding:0;box-shadow:0 4px 14px #0005}
-#pick button{display:block;width:100%;margin-top:8px;padding:12px}
-@media (max-width:600px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0}}
-</style>
-<main>
-<header><h1>Household money planner</h1><button id="cur">Show in AED</button></header>
-<p id="msg" role="status"></p>
-<nav id="nav"></nav>
-<div id="view"><p class="mute">Loading your figures…</p></div>
-</main>
+<main><header><h1 id="title">Money</h1><label id="curw">Totals in <select id="cur" aria-label="Show totals in"></select></label></header><p id="msg" role="status"></p><div id="view"></div></main>
+<nav id="nav" aria-label="Sections"></nav>
 <button id="fab" class="primary" aria-label="Add new entry" hidden>+</button>
-<dialog id="pick"><b>What do you want to add?</b>
-<button data-add="expense">Expense</button><button data-add="income">Income</button><button data-add="asset">Asset</button><button data-add="loan">Loan</button><button data-add="goal">Goal</button><button data-add="protection">Insurance or will</button><button id="pickx">Cancel</button></dialog>
+<dialog id="pick"><b>What do you want to add?</b><div id="pickl"></div><button id="pickx">Cancel</button></dialog>
 <dialog id="dlg"><form id="form"></form></dialog>
 <script>
-const $=i=>document.getElementById(i);
-const BASE=new Date().getFullYear();
-const DEF={usdInr:93,aedInr:25.3,sgdInr:73,spend:0,inflation:6,retireYear:new Date().getFullYear()+20,wr:3.5,sipReturn:10};
-const CUR=["INR","AED","SGD","USD"];
-const goalCats=()=>[...new Set(["Education","Weddings",...of("goal").map(g=>g.cat)])].filter(c=>c&&c!=="Retirement"&&c!=="None");
-const F=(k,l,t,o)=>({k,l,t:t||"text",o});
- const SCHEMA={
- member:{title:"Family member",f:[F("name","Name"),F("rel","Relation","select",["Self","Spouse","Son","Daughter","Parent","Other"]),F("age","Age today","number")]},
- asset:{title:"Asset",f:[F("name","Name"),F("kind","Type (pick or type your own)","list",["Property","Land","Mutual fund / SIP","Shares","PF / CPF","Gratuity","Gold","Cash","Other"]),F("owner","Owner","select",["Me","Wife","Joint","Children"]),F("currency","Currency","select",CUR),F("amount","Value today","number"),F("growth","Growth % a year","number"),F("monthly","Monthly amount added (until retirement)","number"),F("goal","Set aside for","select",()=>["None","Retirement",...goalCats()]),F("year","Year it can be used (sale or maturity)","number"),F("note","Note")]},
- loan:{title:"Loan",f:[F("name","Name"),F("currency","Currency","select",CUR),F("amount","Balance outstanding","number"),F("emi","Monthly EMI","number"),F("rate","Interest % a year","number"),F("year","Final year","number"),F("note","Note")]},
- income:{title:"Income",f:[F("name","Source"),F("currency","Currency","select",CUR),F("amount","Amount","number"),F("freq","How often","select",["Monthly","Yearly"]),F("after","Continues after retirement","select",["No","Yes"]),F("note","Note")]},
- expense:{title:"Expense",f:[F("name","Name"),F("currency","Currency","select",CUR),F("amount","Amount","number"),F("freq","How often","select",["Monthly","Yearly","Once"]),F("year","Year (for one-off)","number"),F("note","Note")]},
- goal:{title:"Goal",f:[F("name","Name"),F("cat","Group (pick or type your own, e.g. Car, Medical, Travel)","list",goalCats),F("currency","Currency","select",CUR),F("amount","Cost in today's money","number"),F("year","Year needed","number"),F("inflation","Cost inflation % a year","number"),F("note","Note")]},
- protection:{title:"Protection item",f:[F("name","Name"),F("kind","Type (pick or type your own)","list",["Term insurance","Health insurance","Emergency fund","Will","Nominee check","Other"]),F("currency","Currency","select",CUR),F("amount","Cover or amount","number"),F("year","Renewal or review year","number"),F("note","Note (no policy or account numbers)")]}
+const $=i=>document.getElementById(i),NOW=new Date(),BASE=NOW.getFullYear();
+const FR=(12-NOW.getMonth())/12; // part of this year still to come
+const FIN=NOW.getMonth()>=6?BASE+1:BASE; // year in which the current grade finishes
+const FEE=.02,PREVIEW=false;
+const DEF={home:"INR",rates:{},view:"",retireYear:BASE+20,life:80,inflation:6,schoolInfl:6,sipReturn:10,postReturn:8,rCur:"",school:null,r1other:null,r1travel:null,r1misc:null,r2other:null,r2travel:null,r2misc:null,invest:"Yes"};
+// currencies: cfg.home is the main one; cfg.rates[c] is how much of it one unit of c is worth
+const curs=()=>[cfg.home,...Object.keys(cfg.rates).sort()];
+const COMMON=["INR","AED","USD","SGD","EUR","GBP","SAR","QAR","OMR","KWD","BHD","AUD","CAD","NZD","CHF","JPY","CNY","HKD","MYR","THB","IDR","PHP","LKR","BDT","PKR","NPR","ZAR"];
+const ALLCUR=(()=>{let L=[];try{L=Intl.supportedValuesOf("currency")}catch(e){}return[...COMMON,...L.filter(c=>!COMMON.includes(c)&&!/^X/.test(c))]})();
+const curName=c=>{try{const n=new Intl.DisplayNames(["en"],{type:"currency"}).of(c);return n&&n!==c?c+" · "+n:c}catch(e){return c}};
+const usedCurs=()=>new Set([...items.flatMap(x=>[x.currency,x.type==="edu"&&x.fee?x.feeCur:""]),["school","r1other","r1travel","r1misc","r2other","r2travel","r2misc"].some(k=>cfg[k])?cfg.rCur:""].filter(Boolean));
+const OWN=["Me","Wife","Joint","Children"];
+const GR=["Not in school","KG1","KG2","1","2","3","4","5","6","7","8","9","10","11","12","In college"];
+const BUCKETS=["None","Retirement","Kids education","Kids marriage","Home","Car","Other"];
+const CLASSES=["Mutual fund","Stock","Savings account","Crypto","Gold","EPF","PF / CPF","ESOPs","Other"];
+const LIQUID=["Mutual fund","Stock","Savings account","Crypto","Gold"];
+const CATS=["Household","Housing","School","Credit card","Food","Yearly travel","Transport","Utilities","Medical","Insurance","Family support","Other"];
+const TAXON=["Gain over buy price","Sale price"];
+const F=(k,l,t,o)=>({k,l,t:t||"text",o}),H=l=>({h:l});
+const kids=()=>items.filter(x=>x.type==="member"&&["Son","Daughter"].includes(x.rel));
+const kidNames=()=>kids().map(k=>k.name);
+const cur=F("currency","Currency","select",curs),note=F("note","Note"),infl=F("inflation","Inflation % a year","number");
+const TAX=[F("tax","Tax when sold %","number"),F("taxon","Tax charged on","select",TAXON)];
+const SCHEMA={
+member:{title:"Family member",f:[F("name","Name"),F("rel","Relation","select",["Self","Spouse","Son","Daughter","Parent","Other"]),F("age","Age today","number"),F("grade","Grade this school year (children)","select",GR)]},
+edu:{title:"Kids education",f:[F("child","Child","select",kidNames),F("aspiration","Aspiration (e.g. engineering, medicine, study abroad)"),cur,F("amount","Total college cost at today's price","number"),F("yrs","Years of college","number"),F("year","College start year (blank = worked out from grade)","number"),infl,H("School fee today"),F("feeCur","School fee currency","select",curs),F("fee","School fee now, a year","number"),note]},
+marry:{title:"Kids marriage",f:[F("child","Child","select",kidNames),cur,F("amount","Marriage expense at today's price","number"),F("at","Marriage age","number"),infl,note]},
+home:{title:"Home for residence",f:[F("name","Name"),F("mode","Buy or rent","select",["Buy","Rent"]),cur,F("amount","If buying: price at today's value","number"),F("rentm","If renting: rent a month at today's value","number"),F("year","Year to buy or start renting (rent: blank = retirement)","number"),infl,note]},
+car:{title:"Car",f:[F("name","Name"),cur,F("amount","Car price today","number"),F("year","Year to buy (blank = your retirement year)","number"),F("every","Replace every how many years (blank = once)","number"),infl,note]},
+goal:{title:"Other goal",f:[F("name","Name"),cur,F("amount","Cost at today's price","number"),F("year","Year needed","number"),infl,note]},
+asset:{title:"Investment or savings",f:[F("kind","Asset class","select",CLASSES),F("name","Name"),F("subtype","Type (e.g. equity, debt, India, US)"),cur,F("amount","Value today","number"),F("growth","Expected return % a year","number"),F("monthly","Saving into this, a month (until retirement)","number"),H("Taxation"),...TAX,F("buy","Amount invested (needed for tax on gain)","number"),H("More"),F("year","Year it can be used (blank = any time)","number"),F("liq","Liquid or non-liquid","select",["Auto","Liquid","Non-liquid"]),F("goal","Set aside for","select",BUCKETS),F("platform","Platform or bank"),F("owner","Owner","select",OWN),note]},
+property:{title:"Housing",f:[F("name","Name"),cur,F("buy","Buy price","number"),F("amount","Current market value","number"),F("growth","Expected price growth % a year","number"),H("Mortgage"),F("loan","Outstanding loan","number"),F("emi","Monthly EMI","number"),F("rate","Loan interest % a year","number"),H("Use"),F("live","Does your family live here?","select",["No","Yes"]),H("Rent"),F("rent","Monthly rental income now","number"),F("cost","Tax and upkeep, % of rent","number"),H("Selling"),F("hold","Hold until (year you expect to sell; blank = keep)","number"),...TAX,F("goal","Set aside for","select",BUCKETS),F("owner","Owner","select",OWN),note]},
+land:{title:"Land",f:[F("name","Name or location"),cur,F("buy","Buy price","number"),F("size","Size","number"),F("unit","Size unit","select",["Decimal","Sq ft","Sq m","Cent","Acre"]),F("amount","Current price (total value)","number"),F("growth","Expected price rise % a year","number"),F("hold","Hold until (year you expect to sell; blank = when money is needed)","number"),...TAX,F("goal","Set aside for","select",BUCKETS),F("owner","Owner","select",OWN),note]},
+income:{title:"Income source",f:[F("name","Source"),cur,F("amount","Amount","number"),F("freq","How often","select",["Monthly","Yearly"]),F("rise","Expected rise % a year","number"),F("after","Continues after retirement","select",["No","Yes"]),note]},
+expense:{title:"Expense",f:[F("cat","Category","select",CATS),F("name","Name"),cur,F("amount","Amount","number"),F("freq","How often","select",["Monthly","Yearly","Once"]),F("rise","Expected rise % a year","number"),F("year","Year (for one-off)","number"),note]},
+loan:{title:"Loan",f:[F("kind","Loan type","select",["Personal loan","Mortgage","Car loan","Credit card","Other"]),F("name","Name"),cur,F("amount","Balance outstanding","number"),F("emi","Monthly EMI","number"),F("rate","Interest % a year","number"),note]},
+term:{title:"Term plan",f:[F("name","Insurer or plan"),F("who","Person covered","select",()=>{const M=items.filter(x=>x.type==="member"&&["Self","Spouse"].includes(x.rel)).map(x=>x.name);return M.length?M:["Me","Wife"]}),cur,F("amount","Cover amount","number"),F("year","Cover runs until (year)","number"),F("premium","Premium a year","number"),F("nominee","Nominee"),F("note","Note (no policy number)")]},
+health:{title:"Health insurance",f:[F("name","Insurer or plan"),F("source","Who provides it","select",["Own policy","Employer"]),F("who","People covered"),F("place","Countries covered"),cur,F("amount","Cover amount","number"),F("year","Next renewal (year)","number"),F("premium","Premium a year","number"),F("note","Note (no policy number)")]},
+protection:{title:"Will or nominee check",f:[F("name","Name"),F("kind","Type","select",["Will","Nominee check","Power of attorney","Emergency fund","Other"]),cur,F("amount","Amount, if any","number"),F("year","Review year","number"),F("note","Note")]},
+site:{title:"Website or app",f:[F("name","Name (e.g. bank, broker, email)"),F("kind","Type","select",["Bank","Investment","Insurance","Email","Property","Government","Phone or utility","Other"]),F("link","Website or app link"),F("user","User ID"),F("pass","Password"),F("note","What your family should do")]},
+contact:{title:"Emergency record",f:[F("name","Institution or account"),F("kind","Type","select",["Bank","Investment","Insurance","Loan","PF / CPF","Property papers","Will","Other"]),F("owner","Held by","select",OWN),F("nominee","Nominee"),F("contact","Who to contact"),F("where","Where the login or papers are kept (never the password)"),F("note","What your family should do (no passwords or account numbers)")]}
 };
-let db=null,items=[],cfg={...DEF},view="USD"&&"INR",wi={retire:0,delay:0,rupee:0},ready=false;
-const ICON={dashboard:"M3 11l9-7 9 7M5 10v10h14V10",money:"M3 7h18v12H3zM3 7l13-3v3M16 13h2",goals:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0",whatif:"M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4M16 4v4M8 10v4M14 16v4",assumptions:"M12 9a3 3 0 1 0 .1 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"};
-const TABS={dashboard:"Home",money:"Money",goals:"Goals",whatif:"What-if",assumptions:"Profile"};
-const tab=()=>TABS[location.hash.slice(1)]?location.hash.slice(1):"dashboard";
+const CFG={
+ret1:{title:"Retirement 1: until kids finish school",f:[F("retireYear","Retirement year","number"),F("rCur","Currency (used in both sections)","select",curs),H("Today's prices"),F("school","School, a month for each child (blank = today's fee)","number"),F("r1other","Other expenses, a month","number"),F("r1travel","Travel, a year","number"),F("r1misc","Miscellaneous, a month","number"),H("Inflation"),F("schoolInfl","School fees, % a year","number"),F("inflation","Living costs, % a year (used in both sections)","number")]},
+ret2:{title:"Retirement 2: after kids finish school",f:[F("life","Plan until both are aged","number"),H("Today's prices"),F("r2other","Expenses, a month","number"),F("r2travel","Travel, a year","number"),F("r2misc","Miscellaneous, a month","number")]},
+set:{title:"Basics and assumptions",f:[F("name","Your name"),F("city","Where you plan to retire"),H("Return on new savings and sale money"),F("sipReturn","Before retirement, % a year","number"),F("postReturn","After retirement, % a year","number"),F("invest","Invest what is left over each month","select",["Yes","No"])]},
+fx:{title:"Currency",f:[F("code","Currency","select",()=>ALLCUR.filter(c=>c!==cfg.home&&!cfg.rates[c])),H("Exchange rate: fill in either one"),F("a",()=>`${fxCode||"1 unit of it"}${fxCode?" 1 =":" ="} how many ${cfg.home}?`,"number"),F("b",()=>`Or ${cfg.home} 1 = how many ${fxCode||"of it"}?`,"number")]},
+fxhome:{title:"Main currency",f:[H("Needed to convert what you have entered: fill in either one"),F("a",()=>`${fxCode} 1 = how many ${cfg.home}?`,"number"),F("b",()=>`Or ${cfg.home} 1 = how many ${fxCode}?`,"number")]}
+};
+const GOALS=["edu","marry","home","car","goal"];
+const GNAME={edu:"Kids education",marry:"Kids marriage",home:"Home for residence",car:"Car",goal:"Other goals"};
+const WI0={later:0,extra:0,cut:0,rupee:0,eduCut:0,lump:0,homeLate:0,homeCut:0,sell:{},rent:{}};
+let db=null,items=[],cfg={...DEF},fxCode="",wi={...WI0},ready=false,tab=null,lookYear=null,waysKey="",waysVal=null;
+
+/* ---------- helpers ---------- */
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-const num=v=>Number(v)||0;
-const rate=(c,y)=>c==="INR"?1:num(cfg[c.toLowerCase()+"Inr"])*Math.pow(1+wi.rupee/100,Math.max(0,(y||BASE)-BASE));
-const inr=(a,c,y)=>num(a)*rate(c||"INR",y);
-function money(v){ if(view==="AED")return "AED "+Math.round(v/num(cfg.aedInr)).toLocaleString("en");
- const a=Math.abs(v),s=v<0?"-":"";if(a>=1e7)return s+"₹"+(a/1e7).toFixed(2)+" Cr";if(a>=1e5)return s+"₹"+(a/1e5).toFixed(2)+" L";return s+"₹"+Math.round(a).toLocaleString("en-IN")}
-const orig=x=>(x.currency||"INR")+" "+num(x.amount).toLocaleString("en");
-const of=t=>items.filter(x=>x.type===t);
-const monthly=x=>inr(x.amount,x.currency)/(x.freq==="Yearly"?12:1);
+const num=v=>Number(v)||0,has=v=>v!==null&&v!==undefined&&v!=="";
+const rate=(c,y)=>(!c||c===cfg.home)?1:num(cfg.rates[c])*Math.pow(1+wi.rupee/100,Math.max(0,(y||BASE)-BASE));
+const inr=(a,c,y)=>num(a)*rate(c,y);
+const pw=(p,n)=>Math.pow(1+num(p)/100,n);
+const viewCur=()=>curs().includes(cfg.view)?cfg.view:cfg.home;
+function money(v){const c=viewCur();v/=c===cfg.home?1:num(cfg.rates[c]);const s=v<0?"-":"",a=Math.abs(v);
+ if(c==="INR")return s+"₹"+(a>=1e7?(a/1e7).toFixed(2)+" Cr":a>=1e5?(a/1e5).toFixed(2)+" L":Math.round(a).toLocaleString("en-IN"));
+ return s+c+" "+(a>=1e9?(a/1e9).toFixed(2)+"B":a>=1e6?(a/1e6).toFixed(2)+"M":Math.round(a).toLocaleString("en"))}
+// round up to two leading digits, whatever the currency
+const nice=v=>{if(!(v>0))return 0;const u=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.ceil(v/u-1e-9)*u};
+const own=(v,c)=>(v<0?"-":"")+(c||cfg.home)+" "+Math.round(Math.abs(num(v))).toLocaleString("en");
+const T=t=>items.filter(x=>x.type===t),sum=(L,f)=>L.reduce((t,x)=>t+f(x),0);
+const perMonth=x=>inr(x.amount,x.currency)/(x.freq==="Yearly"?12:1);
+const isLiquid=a=>a.type==="asset"&&(a.liq==="Liquid"||(a.liq!=="Non-liquid"&&LIQUID.includes(a.kind)));
+const nameOf=x=>x.type==="edu"?(x.child||"Child")+": "+(x.aspiration||"college"):x.type==="marry"?(x.child||"Child")+": marriage":x.name;
+const row=(a,b,c)=>`<div class="r"><span>${a}</span><span class="${c||""}">${b}</span></div>`;
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
 
-function calc(){
- const retire=num(cfg.retireYear)+wi.retire,goals=of("goal").slice().sort((a,b)=>a.year-b.year);
- const hold=cat=>of("asset").filter(a=>a.goal===cat).map(a=>({v:num(a.amount),m:num(a.monthly)*12,g:num(a.growth)/100,c:a.currency||"INR",from:Math.max(BASE,num(a.year)||BASE)+(a.kind==="Land"?wi.delay:0)}));
- const groups=goalCats().map(cat=>{
-  const H=hold(cat),G=goals.filter(g=>g.cat===cat);let need=0,short=0,first=null;
-  const end=G.length?Math.max(...G.map(g=>num(g.year))):BASE;
-  for(let y=BASE;y<=end;y++){
-   if(y>BASE)H.forEach(h=>{h.v*=1+h.g;if(y<=retire)h.v+=h.m});
-   for(const g of G.filter(g=>Math.max(BASE,num(g.year))===y)){
-    let cost=inr(g.amount*Math.pow(1+num(g.inflation)/100,y-BASE),g.currency,y);need+=cost;
-    for(const h of H){if(h.from>y)continue;const have=h.v*rate(h.c,y),use=Math.min(have,cost);if(have>0){h.v*=1-use/have;cost-=use}}
-    if(cost>1){short+=cost;first=first||y}
-   }
-  }
-  return{cat,need,short,first,have:need-short};
- });
- const n=Math.max(0,retire-BASE);
- let have=0;for(const h of hold("Retirement")){let v=h.v;for(let i=0;i<n;i++)v=v*(1+h.g)+h.m;if(h.from<=retire)have+=v*rate(h.c,retire)}
- const spend=num(cfg.spend)*Math.pow(1+num(cfg.inflation)/100,n);
- const passive=of("income").filter(x=>x.after==="Yes").reduce((s,x)=>s+monthly(x),0);
- const need=Math.max(0,spend-passive)*12/(num(cfg.wr)/100||.035),short=Math.max(0,need-have);
- let fac=0;for(let i=0;i<n;i++)fac+=12*Math.pow(1+num(cfg.sipReturn)/100,i);
- return{retire,spend,groups:[{cat:"Retirement",need,have:Math.min(have,need),short,first:retire,extra:fac?short/fac:0},...groups]};
-}
+/* ---------- family ---------- */
+const kid=n=>items.find(x=>x.type==="member"&&x.name===n);
+const gradeNo=m=>{const g=m.grade;if(!g||g==="Not in school"||g==="In college")return null;const n=g==="KG1"?-1:g==="KG2"?0:num(g);return n+FIN-(num(m.fin)||FIN)};
+const gradeText=m=>{const n=gradeNo(m);return n===null?(m.grade==="In college"?"In college":""):n<0?"KG1":n===0?"KG2":n<=12?"Grade "+n:"School finished"};
+// year the child finishes grade 12 (junior college)
+const schoolEnd=m=>{if(!m)return null;if(m.grade==="In college")return BASE;const n=gradeNo(m);return n===null?num(m.born)+18:FIN+12-n};
+const eduOf=m=>T("edu").find(e=>e.child===m.name);
+const eduStart=e=>num(e.year)||schoolEnd(kid(e.child))||BASE;
+const gradEnd=m=>{const e=eduOf(m);return(e?eduStart(e):schoolEnd(m))+(e&&num(e.yrs)||4)};
+const lifeEnd=()=>{const P=items.filter(x=>x.type==="member"&&["Self","Spouse"].includes(x.rel)&&num(x.born));return P.length?Math.max(...P.map(p=>num(p.born)))+(num(cfg.life)||80):BASE+40};
+const monthsTo=y=>Math.round(12*(y-BASE+FR)); // months from now to the end of year y
 
-function goalCards(c){return '<div class="grid">'+c.groups.map(g=>{const p=g.need?Math.min(100,g.have/g.need*100):0;
- return `<div class="card"><b>${esc(g.cat)}</b><div class="big">${money(g.need)}</div><div class="mute">needed ${g.cat==="Retirement"?"as a corpus in "+c.retire:"in future prices"}</div><div class="bar"><i style="width:${p}%"></i></div>
- <div class="${g.short>1?"bad":"good"}">${!g.need?"No goal entered":g.short>1?"Short by "+money(g.short)+(g.cat==="Retirement"?"":" from "+g.first):"Fully funded"}</div>
- ${g.extra>1&&g.have>0?`<div class="mute">Closing it takes about ${money(g.extra)} more a month until ${c.retire}</div>`:""}</div>`}).join("")+"</div>"}
+/* ---------- goals: every payment, by year, in rupees of that year ---------- */
+function payments(x,retire,end,s){s=s||{};
+ const less=1-(s.homeCut||0),P=[],add=(y,a)=>{if(y>=BASE&&y<=end)P.push({y,v:inr(a,x.currency,y)*pw(x.inflation,y-BASE)})};
+ if(x.type==="edu"){const n=num(x.yrs)||4,st=eduStart(x);for(let i=0;i<n;i++)add(st+i,num(x.amount)*(1-(s.eduCut||0))/n)}
+ else if(x.type==="marry"){const k=kid(x.child);add(Math.max(BASE,(k?num(k.born):BASE)+(num(x.at)||27)),x.amount)}
+ else if(x.type==="home"){if(x.mode==="Rent")for(let y=num(x.year)||retire;y<=end;y++)add(y,num(x.rentm)*12);else add(Math.max(BASE,num(x.year)||BASE)+(s.homeLate||0),num(x.amount)*less)}
+ else if(x.type==="car"){const c=Math.max(BASE,num(x.year)||retire);add(c,num(x.amount)*less);if(num(x.every)>0)for(let y=c+num(x.every);y<=end;y+=num(x.every))add(y,num(x.amount)*less)}
+ else add(Math.max(BASE,num(x.year)||BASE),x.amount);
+ return P}
+const goalStart=x=>{const P=payments(x,num(cfg.retireYear),lifeEnd());return P.length?P[0].y:null};
+const term=n=>n<3?0:n<=6?1:2;
+// retirement spending in year y, in rupees
+function retireSpend(y){const c=cfg.rCur,f=pw(cfg.inflation,y-BASE),K=kids().filter(k=>{const e=schoolEnd(k);return k.grade!=="In college"&&e>y});
+ const school=sum(K,k=>{const e=eduOf(k);return has(cfg.school)?inr(num(cfg.school)*12,c,y):e?inr(e.fee,e.feeCur,y):0})*pw(cfg.schoolInfl,y-BASE);
+ const p=K.length?"r1":"r2",living=inr(num(cfg[p+"other"])*12+num(cfg[p+"travel"])+num(cfg[p+"misc"])*12,c,y)*f;
+ return{school,living,total:school+living,kids:K.length}}
 
-function list(type,title,right){const L=of(type);
- return `<h2>${title}<button data-add="${type}">Add</button></h2><ul>${L.map(x=>`<li class="edit" tabindex="0" data-id="${esc(x.id)}"><span>${esc(x.name)}<div class="mute">${esc(right(x))}</div></span><span>${num(x.amount)?esc(orig(x)):type==="protection"?"":'<span class="bad">Add value</span>'}</span></li>`).join("")||"<li class='mute'>Nothing yet. Press Add.</li>"}</ul>`}
+/* ---------- loans, tax, sale ---------- */
+const memo={};
+function bal(amount,emi,rt,m){const k=[amount,emi,rt,m].join();if(k in memo)return memo[k];let b=num(amount);const e=num(emi),r=num(rt)/1200;if(e)for(let i=0;i<m&&b>0;i++)b=b*(1+r)-e;return memo[k]=Math.max(0,b)}
+const loanOf=x=>x.type==="property"?{a:x.loan,e:x.emi,r:x.rate,c:x.currency}:{a:x.amount,e:x.emi,r:x.rate,c:x.currency};
+const taxOn=(x,v,basis)=>num(x.tax)/100*(x.taxon==="Sale price"?v:Math.max(0,v-basis));
+const basis=x=>num(x.buy)||num(x.amount); // no buy price: only future gain can be taxed
+
+/* ---------- the year-by-year plan ---------- */
+function sim(s){s={...WI0,...s};
+ const retire=Math.max(BASE,num(cfg.retireYear)+num(s.later)),end=Math.max(lifeEnd(),retire+1),pre=num(cfg.sipReturn)/100,post=num(cfg.postReturn)/100;
+ const A=[...T("asset"),...T("land")].map(x=>({x,v:num(x.amount),b:basis(x),g:num(x.growth)/100,c:x.currency,m:x.type==="asset"?num(x.monthly):0,tier:isLiquid(x)?0:1,from:x.type==="land"?0:num(x.year),fee:x.type==="land"?FEE:0}));
+ const P=T("property").map(x=>({x,v:num(x.amount),sell:s.sell[x.id]||num(x.hold)||0,rent:(x.id in s.rent?s.rent[x.id]:num(x.rent)*(1-num(x.cost)/100)),gone:false}));
+ const L=[...T("loan").map(x=>({l:loanOf(x)})),...P.map(p=>({l:loanOf(p.x),p}))].filter(z=>num(z.l.a)>0);
+ const G={};for(const t of GOALS)for(const x of T(t))for(const q of payments(x,retire,end,s)){(G[q.y]=G[q.y]||[]).push({n:nameOf(x),v:q.v})}
+ for(const x of T("expense"))if(x.freq==="Once"){const y=Math.max(BASE,num(x.year)||BASE);(G[y]=G[y]||[]).push({n:x.name,v:inr(x.amount,x.currency,y)*pw(x.rise,y-BASE)})}
+ const net=(a,y)=>Math.max(0,(a.v*(1-a.fee)-taxOn(a.x,a.v,a.b))*rate(a.c,y));
+ const equity=(p,y)=>{const l=loanOf(p.x);return(p.v*(1-FEE)-taxOn(p.x,p.v,basis(p.x))-bal(l.a,l.e,l.r,monthsTo(y)))*rate(p.x.currency,y)};
+ let pot=num(s.lump);const rows=[];
+ for(let y=BASE;y<=end;y++){const f=y===BASE?FR:1,old=y>=retire,n=y-BASE;
+  pot*=Math.pow(1+(old?post:pre),f);A.forEach(a=>a.v*=Math.pow(1+a.g,f));P.forEach(p=>p.v*=Math.pow(1+num(p.x.growth)/100,f));
+  let inc=sum(T("income").filter(i=>!old||i.after==="Yes"),i=>inr(i.amount,i.currency,y)*(i.freq==="Yearly"?1:12)*pw(i.rise,n)*f)+sum(P.filter(p=>!p.gone),p=>inr(p.rent,p.x.currency,y)*12*f);
+  const rs=old?retireSpend(y):null;
+  const exp=old?rs.total*(1-s.cut)*f:sum(T("expense").filter(e=>e.freq!=="Once"),e=>inr(e.amount,e.currency,y)*(e.freq==="Yearly"?1:12)*pw(e.rise,n)*f);
+  const emi=sum(L.filter(z=>!(z.p&&z.p.gone)),z=>{const b=bal(z.l.a,z.l.e,z.l.r,y===BASE?0:monthsTo(y-1));return inr(Math.min(num(z.l.e)*12*f,b*(1+num(z.l.r)/100)),z.l.c,y)});
+  let save=0;if(!old)A.forEach(a=>{if(a.m){const add=a.m*12*f;a.v+=add;a.b+=add;save+=add*rate(a.c,y)}});
+  const goals=G[y]||[],gv=sum(goals,g=>g.v),extra=old?0:num(s.extra)*12*f;
+  P.forEach(p=>{if(!p.gone&&p.sell&&y>=Math.max(BASE,p.sell)){pot+=Math.max(0,equity(p,y));p.gone=true}});
+  pot+=extra;
+  const cash=inc-exp-emi-save;let need=gv-cash;
+  if(need<=0){if(old||cfg.invest!=="No")pot-=need;need=0}
+  const u=Math.min(pot,need);pot-=u;need-=u;
+  for(const t of[0,1]){if(need<=1)break;const Q=A.filter(a=>a.tier===t&&a.v>0&&(!a.from||y>=a.from)&&!(a.x.type==="land"&&num(a.x.hold)>y)),tot=sum(Q,a=>net(a,y));if(tot<=0)continue;const k=Math.min(1,need/tot);Q.forEach(a=>{a.v*=1-k;a.b*=1-k});need-=tot*k}
+  const debts=sum(L.filter(z=>!(z.p&&z.p.gone)),z=>bal(z.l.a,z.l.e,z.l.r,monthsTo(y))*rate(z.l.c,y));
+  const usable=pot+sum(A,a=>net(a,y))+sum(P.filter(p=>!p.gone&&p.sell),p=>Math.max(0,equity(p,y)));
+  const gross=pot+sum(A,a=>a.v*rate(a.c,y))+sum(P.filter(p=>!p.gone),p=>p.v*rate(p.x.currency,y));
+  rows.push({y,old,inc,exp,emi,save,goals,gv,usable,gross,debts,short:need>1?need:0})}
+ // money needed at the end of each year: what you have, plus today's worth of every later
+ // shortfall, or minus today's worth of what is left over at the end
+ const bad=rows.some(r=>r.short);let gap=bad?0:-rows[rows.length-1].usable;
+ for(let i=rows.length-1;i>=0;i--){rows[i].req=Math.max(0,rows[i].usable+gap);gap=(gap+rows[i].short)/(1+(rows[i].old?post:pre))}
+ const todays=sum(rows,r=>r.short/pw(cfg.inflation,r.y-BASE));
+ return{rows,retire,end,short:todays,first:(rows.find(r=>r.short)||{}).y,ok:!rows.some(r=>r.short)}}
+
+/* ---------- today's figures ---------- */
+function today(){
+ const fin=[...T("asset"),...T("land"),...T("property")],liquid=sum(fin.filter(isLiquid),x=>inr(x.amount,x.currency)),all=sum(fin,x=>inr(x.amount,x.currency));
+ const debt=sum(T("loan"),x=>inr(x.amount,x.currency))+sum(T("property"),x=>inr(x.loan,x.currency));
+ const rent=sum(T("property"),p=>inr(num(p.rent)*(1-num(p.cost)/100),p.currency));
+ const inc=sum(T("income"),perMonth)+rent,exp=sum(T("expense").filter(x=>x.freq!=="Once"),perMonth);
+ const emi=sum(T("loan"),x=>inr(x.emi,x.currency))+sum(T("property").filter(p=>num(p.loan)),x=>inr(x.emi,x.currency));
+ const sip=sum(T("asset"),x=>inr(x.monthly,x.currency));
+ return{liquid,non:all-liquid,all,debt,inc,rent,exp,emi,left:inc-exp-emi,sip}}
+
+/* ---------- ways to cover a shortfall ---------- */
+function bisect(lo,hi,good,n){if(!good(hi))return null;for(let i=0;i<(n||18);i++){const m=(lo+hi)/2;good(m)?hi=m:lo=m}return hi}
+function ways(){
+ const key=JSON.stringify([items,cfg,wi.rupee]);if(key===waysKey)return waysVal;
+ const b={rupee:wi.rupee},base=sim(b),W=[],add=(t,d,s,sc)=>W.push({t,d,ok:s.ok,short:s.short,sc});
+ if(!base.ok){const t=today(),R=base.retire;
+  const later=[1,2,3,4,5,6,7,8,9,10,11,12].find(n=>sim({...b,later:n}).ok);
+  if(later)add(`Retire in ${R+later}`,`Work ${plural(later,"year")} longer than planned.`,sim({...b,later}),{later});
+  const extra=R>BASE?bisect(0,t.inc*3||retireSpend(R).total/4||1e6,v=>sim({...b,extra:v}).ok):null;
+  if(extra)add(`Save ${money(extra)} more a month`,`From now until ${R}, on top of the ${money(Math.max(0,t.left))} you already have left over. ${extra<=t.exp*.25?"That is within a quarter of today's spending.":"That is large next to your spending of "+money(t.exp)+", so it would need higher income."}`,sim({...b,extra}),{extra});
+  const cut=bisect(0,.8,v=>sim({...b,cut:v}).ok);
+  if(cut)add(`Spend ${Math.ceil(cut*100)}% less in retirement`,`Lowers every retirement expense by the same share.`,sim({...b,cut:Math.ceil(cut*100)/100}),{cut:Math.ceil(cut*100)/100});
+  const buy=T("home").some(x=>x.mode!=="Rent"&&num(x.amount));
+  if(buy){const d=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].find(n=>sim({...b,homeLate:n}).ok);if(d)add(`Buy the home ${plural(d,"year")} later`,"Gives your savings more time to grow. The plan assumes you pay the full price without a loan.",sim({...b,homeLate:d}),{homeLate:d})}
+  if(buy||T("car").length){const c=bisect(0,.9,v=>sim({...b,homeCut:v}).ok);if(c){const q=Math.ceil(c*100)/100;add(`Spend ${Math.round(q*100)}% less on ${[buy&&"the home",T("car").length&&"cars"].filter(Boolean).join(" and ")}`,"Choose a lower price for each purchase.",sim({...b,homeCut:q}),{homeCut:q})}}
+  for(const p of T("property").filter(p=>!num(p.hold)&&p.live!=="Yes")){
+   const s={sell:{[p.id]:Math.max(BASE,R-1)}};add(`Sell ${p.name} by ${Math.max(BASE,R-1)}`,`Frees your equity${num(p.loan)?" and ends its EMI":""}. Only if you do not live in it.`,sim({...b,...s}),s);
+   if(!num(p.rent)){const r=bisect(0,num(p.amount)*.012,v=>sim({...b,rent:{[p.id]:v}}).ok);if(r){const q=nice(r);add(`Rent out ${p.name}`,`Needs about ${own(q,p.currency)} a month after costs, which is a ${(q*1200/num(p.amount)).toFixed(1)}% yearly yield. Check this against local rents.`,sim({...b,rent:{[p.id]:q}}),{rent:{[p.id]:q}})}}}
+  if(T("edu").length){const e=bisect(0,1,v=>sim({...b,eduCut:v}).ok);if(e&&e<.95)add(`Lower the college budget by ${Math.ceil(e*100)}%`,`Through scholarships, a lower-cost country, or living at home.`,sim({...b,eduCut:Math.ceil(e*100)/100}),{eduCut:Math.ceil(e*100)/100})}
+  // smallest mix that works
+  const kept=T("property").filter(p=>!num(p.hold)&&p.live!=="Yes")[0],solo=W.filter(w=>w.ok).map(w=>w.sc);let best=null;
+  const enough=sc=>solo.some(o=>(o.later&&sc.later>=o.later)||(o.cut&&sc.cut>=o.cut)||(o.eduCut&&sc.eduCut>=o.eduCut)||(o.sell&&Object.keys(o.sell)[0] in sc.sell));
+  for(let l=0;l<=5;l++)for(const c of[0,.1,.2,.3])for(const e of[0,.2,.4])for(const q of kept?[0,1]:[0]){const parts=(l>0)+(c>0)+(e>0)+q;if(parts<2)continue;const score=l*1.5+c*12+e*6+q*3;if(best&&score>=best.score)continue;const sc={later:l,cut:c,eduCut:e,sell:q?{[kept.id]:Math.max(BASE,R+l-1)}:{}},r=sim({...b,...sc});if(r.ok&&!enough(sc))best={score,sc,r}}
+  if(best)W.unshift({t:"Balanced mix",d:describe(best.sc)+".",ok:true,short:0,sc:best.sc});
+  W.sort((x,y)=>y.ok-x.ok||x.short-y.short)}
+ waysKey=key;return waysVal={base,W}}
+function describe(s){const a=[];if(s.later)a.push("retire "+plural(s.later,"year")+" later");if(s.extra)a.push("save "+money(s.extra)+" more a month");if(s.cut)a.push("spend "+Math.round(s.cut*100)+"% less in retirement");if(s.eduCut)a.push("lower the college budget by "+Math.round(s.eduCut*100)+"%");
+ if(s.homeLate)a.push("buy the home "+plural(s.homeLate,"year")+" later");if(s.homeCut)a.push("spend "+Math.round(s.homeCut*100)+"% less on homes and cars");for(const i in s.sell||{})a.push("sell "+(items.find(x=>x.id===i)||{}).name+" by "+s.sell[i]);for(const i in s.rent||{}){const p=items.find(x=>x.id===i)||{};a.push("rent out "+p.name+" at "+own(s.rent[i],p.currency)+" a month")}if(s.rupee)a.push(cfg.home+" weakens "+s.rupee+"% a year");
+ const t=a.join(", ");return t.charAt(0).toUpperCase()+t.slice(1)}
+function aiText(){const t=today(),s=sim({}),g=[];for(const k of GOALS)for(const x of T(k)){const P=payments(x,s.retire,s.end);if(P.length)g.push(`- ${GNAME[k]}, from ${P[0].y}: total ${money(sum(P,p=>p.v))} in future prices`)}
+ return `I am planning my family's finances. Suggest practical ways to cover the shortfall, with trade-offs, and ask me for anything missing.\n\nToday: income ${money(t.inc)}, expenses ${money(t.exp)}, EMIs ${money(t.emi)} a month. Liquid assets ${money(t.liquid)}, non-liquid ${money(t.non)}, loans ${money(t.debt)}.\nRetirement: ${s.retire}, planned until ${s.end}. First-year retirement spending ${money(retireSpend(s.retire).total/12)} a month.\nMain currency: ${cfg.home}, amounts shown in ${viewCur()}.\nAssumptions: ${cfg.sipReturn}% return before and ${cfg.postReturn}% after retirement, ${cfg.inflation}% inflation.\n\nGoals:\n${g.join("\n")}\n\nShortfall by year:\n${s.rows.filter(r=>r.short).map(r=>`- ${r.y}: ${money(r.short)}`).join("\n")||"- none"}\n\nOptions my planner found:\n${ways().W.map(w=>`- ${w.t}: ${w.ok?"covers it":"still short by "+money(w.short)+" in today's money"}`).join("\n")||"- none needed"}`}
+
+/* ---------- screens ---------- */
+const ICON={profile:"M12 4a4 4 0 1 0 .1 0M4 21c0-5 4-7 8-7s8 2 8 7",goals:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0",assets:"M4 21V10l8-6 8 6v11zM10 21v-6h4v6",cash:"M3 7h18v12H3zM3 7l13-3v3M16 13h2",playbook:"M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3",vault:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",summary:"M4 20V11M10 20V5M16 20v-7M21 20H3"};
+const TABS={profile:"Profile",goals:"Goals",assets:"Assets",cash:"Income",summary:"Summary",playbook:"Playbook",vault:"Vault"};
+const TITLE={cash:"Cash flow",playbook:"Future playbook",vault:"Family vault"};
+// read-only coloured summary: [colour, label, value, small text, wide]
+const tiles=L=>`<div class="tiles">${L.filter(Boolean).map(([c,l,v,t,w])=>`<div class="tile t-${c}${w?" wide":""}"><div>${l}</div><div class="v">${v}</div>${t?`<div class="s">${t}</div>`:""}</div>`).join("")}</div><p class="auto">Filled in automatically from your entries.</p>`;
+const head=(t,add,label)=>`<h2>${t}${add?`<button data-add="${add}">${label||"Add"}</button>`:""}</h2>`;
+const li=(x,sub,right)=>`<li class="edit" tabindex="0" data-id="${esc(x.id)}"><span>${esc(nameOf(x))}<div class="mute">${sub}</div></span><span>${right}</span></li>`;
+const ul=(L,f,empty)=>`<ul>${L.map(f).join("")||`<li class="mute">${empty||"Nothing yet. Press Add."}</li>`}</ul>`;
+const amt=x=>num(x.amount)?esc(own(x.amount,x.currency)):'<span class="bad">Add value</span>';
+const more=(t,b)=>`<details><summary>${t}</summary>${b}</details>`;
+
+function vProfile(){const M=T("member"),R=num(cfg.retireYear),tc=sum(T("term"),x=>inr(x.amount,x.currency)),hc=sum(T("health"),x=>inr(x.amount,x.currency));
+ return (M.length?tiles([["teal","Family",plural(M.length,"member"),kids().length?plural(kids().length,"child").replace("childs","children"):""],["purple","Retirement",R,plural(Math.max(0,R-BASE),"year")+" to go"],...kids().map((k,i)=>[i%2?"indigo":"blue",esc(k.name)+" graduates",gradEnd(k),(gradeText(k)||"Grade not entered")+", "+plural(Math.max(0,gradEnd(k)-BASE),"year")+" to go"]),[tc?"green":"red","Term cover",tc?money(tc):"Not entered"],[hc?"green":"red","Health cover",hc?money(hc):"Not entered"]]):"")+(M.length?"":`<div class="card"><b>Start with your family.</b><p class="mute">Add yourself, your spouse and your children. The app works out years to go from age and grade.</p></div>`)+
+ head("Family","member")+ul(M,m=>{const k=["Son","Daughter"].includes(m.rel),g=gradeText(m),e=schoolEnd(m);
+  return li(m,`${esc(m.rel)}${g?", "+g:""}${k?(g?`<br>${e>BASE?`Finishes grade 12 in ${e} (${plural(e-BASE,"year")})<br>`:""}Graduates in ${gradEnd(m)} (${plural(Math.max(0,gradEnd(m)-BASE),"year")})`:'<br><span class="bad">Add the grade</span>'):""}`,`${BASE-num(m.born)} years`)})+
+ head("Term plan: current cover","term")+ul(T("term"),x=>li(x,[x.who,num(x.year)&&"Covered until "+x.year,num(x.premium)&&"Premium "+own(x.premium,x.currency)+" a year",x.nominee&&"Nominee: "+x.nominee].filter(Boolean).map(esc).join("<br>"),amt(x)))+
+ head("Health insurance: current cover","health")+ul(T("health"),x=>li(x,[x.source,x.who&&"Covers "+x.who,x.place,num(x.year)&&"Renews "+x.year,num(x.premium)&&"Premium "+own(x.premium,x.currency)+" a year"].filter(Boolean).map(esc).join("<br>"),amt(x)))+`<p class="mute">Premiums are not added to your expenses automatically. Add them under Income if they are not already included.</p>`+
+ head("Basics and assumptions")+`<div class="card">${row("Name",esc(cfg.name)||"Not entered")}${row("Retire in",esc(cfg.city)||"Not entered")}${row("Return before retirement",num(cfg.sipReturn)+"%")}${row("Return after retirement",num(cfg.postReturn)+"%")}<div class="row"><button class="primary" data-cfg="set">Edit details</button></div></div>`+
+ `<h2>Currencies<button data-fx="">Add</button></h2><div class="card"><label>Main currency: the plan is worked out in this<select id="homecur">${[...curs(),...ALLCUR.filter(c=>!curs().includes(c))].map(c=>`<option value="${esc(c)}" ${c===cfg.home?"selected":""}>${esc(curName(c))}</option>`).join("")}</select></label>${Object.keys(cfg.rates).length?"":'<p class="mute">Earn, own or spend in another currency? Press Add.</p>'}</div>`+(Object.keys(cfg.rates).length?`<ul>${Object.keys(cfg.rates).sort().map(c=>{const r=cfg.rates[c];return `<li class="edit" tabindex="0" data-fx="${esc(c)}"><span>${esc(curName(c))}</span><span>${r<.1?`${esc(cfg.home)} 1 = ${esc(c)} ${Number((1/r).toPrecision(5)).toLocaleString("en",{maximumFractionDigits:6})}`:`${esc(c)} 1 = ${esc(cfg.home)} ${Number(r.toPrecision(5)).toLocaleString("en",{maximumFractionDigits:6})}`}</span></li>`}).join("")}</ul>`:"")+`<p class="mute">Rates are typed in, not live. Tap one to update it. Choose which currency totals show in at the top of any page.</p>`+head("Backup")+`<div class="card"><button id="copy">Copy a backup of all entries</button><label>Restore: paste a backup here (replaces what is on this device)<input id="back"></label><button id="restore">Restore backup</button><p class="mute">Entries are saved only on this device. Clearing browser data removes them, so keep a backup. The backup includes your vault in locked form, so it still needs the passphrase.</p></div>`}
+
+// retirement starts, then a second step when the last child finishes school
+function retSteps(){const R=Math.max(BASE,num(cfg.retireYear)),K=kids().filter(k=>k.grade!=="In college"&&schoolEnd(k)>R),d=K.length?Math.max(...K.map(schoolEnd)):null;return d?[[R,"Retirement 1: kids in school"],[d,"Retirement 2: after school"]]:[[R,"Retirement"]]}
+function vGoals(){const R=num(cfg.retireYear),E=lifeEnd(),all=[];
+ for(const t of GOALS)for(const x of T(t)){const P=payments(x,R,E);if(P.length)all.push({x,y:P[0].y,v:sum(P,p=>p.v),n:P.length})}
+for(const[y,n]of retSteps())all.push({x:null,n,y,m:retireSpend(y).total/12});
+ all.sort((a,b)=>a.y-b.y);
+ let h=[["Short term","under 3 years","pink"],["Medium term","3 to 6 years","purple"],["Long term","over 6 years","indigo"]].map(([n,d,c],i)=>{const L=all.filter(a=>term(a.y-BASE)===i);
+  return `<div class="tile t-${c} wide"><div class="r"><b>${n}</b><span>${d}</span></div>${L.map(a=>`<div class="r line"><span>${esc(a.x?nameOf(a.x):a.n)}<div class="s">${a.y}, ${plural(a.y-BASE,"year")} to go</div></span><span>${a.m!==undefined?money(a.m)+" a month":money(a.v)}</span></div>`).join("")||'<div class="s">Nothing planned</div>'}</div>`}).join("");
+ h=`<div class="tiles">${h}</div><p class="auto">Filled in automatically from the sections below. Amounts are in future prices.</p>`;
+ const set=b=>{const L=[...T("asset"),...T("land"),...T("property")].filter(a=>a.goal===b);return L.length?row("Assets set aside today",money(sum(L,a=>inr(num(a.amount)-num(a.loan),a.currency)))):""};
+ const card=(x,rows)=>`<div class="card"><b>${esc(nameOf(x))}</b>${rows}<div class="row"><button class="primary" data-id="${esc(x.id)}">Edit details</button></div></div>`;
+ const tot=x=>sum(payments(x,R,E),p=>p.v),miss='<span class="bad">Add value</span>';
+ h+=head("Kids education","edu")+(T("edu").length?`<div class="card">${row("Cost at today's price",money(sum(T("edu"),x=>inr(x.amount,x.currency))))}${row("Cost in future prices",money(sum(T("edu"),tot)))}${set("Kids education")}</div>`:"")+T("edu").map(x=>{const k=kid(x.child),s=eduStart(x);return card(x,row("Aspiration",esc(x.aspiration)||"Not entered")+row("Grade now",k&&gradeText(k)||"Add in Profile")+row("College starts",`${s} (${plural(Math.max(0,s-BASE),"year")} to go)`)+row("College cost today",num(x.amount)?own(x.amount,x.currency):miss)+row("Cost in future prices",money(tot(x)))+row("School fee now, a year",num(x.fee)?own(x.fee,x.feeCur):miss)+row("Inflation",num(x.inflation)+"%"))}).join("");
+ h+=head("Kids marriage","marry")+(T("marry").length&&set("Kids marriage")?`<div class="card">${set("Kids marriage")}</div>`:"")+T("marry").map(x=>{const y=goalStart(x);return card(x,row("Marriage age",num(x.at)||27)+row("Year",y?`${y} (${plural(y-BASE,"year")} to go)`:"Add child's age")+row("Expense today",num(x.amount)?own(x.amount,x.currency):miss)+row("Cost in future prices",money(tot(x)))+row("Inflation",num(x.inflation)+"%"))}).join("");
+ h+=head("Home for residence","home")+T("home").map(x=>card(x,x.mode==="Rent"?row("Rent a month today",num(x.rentm)?own(x.rentm,x.currency):miss)+row("From",num(x.year)||R+" (retirement)")+row("Rent in the first year, a month",money((payments(x,R,E)[0]||{v:0}).v/12))+row("Inflation",num(x.inflation)+"%"):row("Price today",num(x.amount)?own(x.amount,x.currency):miss)+row("Buy in",num(x.year)||miss)+row("Cost in future prices",money(tot(x)))+row("Inflation",num(x.inflation)+"%"))).join("");
+ h+=head("Car","car")+T("car").map(x=>card(x,row("Price today",num(x.amount)?own(x.amount,x.currency):miss)+row("Buy in",num(x.year)||R+" (retirement)")+(num(x.every)?row("Replace every",plural(num(x.every),"year")):"")+row("Cost in future prices",money(tot(x)))+row("Inflation",num(x.inflation)+"%"))).join("");
+ h+=head("Other goals","goal")+T("goal").map(x=>card(x,row("Cost today",num(x.amount)?own(x.amount,x.currency):miss)+row("Needed in",num(x.year)||miss)+row("Cost in future prices",money(tot(x)))+row("Inflation",num(x.inflation)+"%"))).join("");
+ const c=cfg.rCur,v=k=>has(cfg[k])?own(cfg[k],c):'<span class="mute">Not entered</span>',K=kids().filter(k=>k.grade!=="In college"&&schoolEnd(k)>R),done=K.length?Math.max(...K.map(schoolEnd)):null;
+ const fees=has(cfg.school)?v("school"):K.some(k=>{const e=eduOf(k);return e&&num(e.fee)})?"Today's fee":'<span class="bad">Add value</span>';
+ const sub=b=>`<div class="row"><button class="primary" data-cfg="${b}">Edit details</button></div></div>`;
+ h+=head("Retirement 1: until kids finish school")+`<div class="card">${row("Retirement year",`${R} (${plural(Math.max(0,R-BASE),"year")} to go)`)}${K.length?K.map(k=>row(esc(k.name)+": school years left then",plural(schoolEnd(k)-R,"year"))).join("")+row("School, a month per child",fees)+row("Other expenses, a month",v("r1other"))+row("Travel, a year",v("r1travel"))+row("Miscellaneous, a month",v("r1misc"))+row("<b>Total in "+R+", a month</b>","<b>"+money(retireSpend(R).total/12)+"</b>"):'<p class="mute">No child will be in school when you retire, so Retirement 2 applies from the start.</p>'}${row("School fee inflation",num(cfg.schoolInfl)+"%")}${row("Living cost inflation",num(cfg.inflation)+"%")}${sub("ret1")}`+
+ head("Retirement 2: after kids finish school")+`<div class="card">${row("From",done||R)}${row("Until both reach",`${num(cfg.life)||80} (${E})`)}${row("Expenses, a month",v("r2other"))}${row("Travel, a year",v("r2travel"))}${row("Miscellaneous, a month",v("r2misc"))}${row("<b>Total in "+(done||R)+", a month</b>","<b>"+money(retireSpend(done||R).total/12)+"</b>")}${sub("ret2")}`;
+ return h}
+
+const taxText=x=>num(x.tax)?num(x.tax)+"% on "+(x.taxon==="Sale price"?"sale price":"gain"):"None entered";
+const taxWarn=x=>num(x.tax)&&x.taxon!=="Sale price"&&!num(x.buy)?'<div class="bad">Add the buy price to count tax on gains so far.</div>':"";
+function vAssets(){const t=today(),A=T("asset"),liq=A.filter(isLiquid),non=A.filter(a=>!isLiquid(a));
+ const classList=L=>{const C=[...new Set(L.map(a=>a.kind))];return C.map(k=>{const Q=L.filter(a=>a.kind===k);return `<h3 class="r"><span>${esc(k)}</span><span>${money(sum(Q,a=>inr(a.amount,a.currency)))}</span></h3>`+ul(Q,a=>li(a,`${a.subtype?esc(a.subtype)+"<br>":""}Return ${num(a.growth)}% a year<br>Tax: ${taxText(a)}${num(a.year)>BASE?"<br>Usable from "+a.year:""}${a.platform?"<br>"+esc(a.platform):""}${taxWarn(a)}`,amt(a)))}).join("")||'<ul><li class="mute">Nothing yet. Press Add.</li></ul>'};
+ const pc=v=>t.all?Math.round(v/t.all*100)+"% of total":"";
+ return tiles([["teal","Total assets",money(t.all),"",1],["blue","Liquid",money(t.liquid),pc(t.liquid)],["orange","Non-liquid",money(t.non),pc(t.non)]])+
+ head("Liquid assets: "+money(t.liquid),"asset")+classList(liq)+head("Non-liquid assets: "+money(t.non))+
+ `<h3 class="r"><span>Land</span><button data-add="land">Add</button></h3>`+(T("land").map(landCard).join("")||'<ul><li class="mute">Nothing yet. Press Add.</li></ul>')+
+ `<h3 class="r"><span>Housing</span><button data-add="property">Add</button></h3>`+(T("property").map(propCard).join("")||'<ul><li class="mute">Nothing yet. Press Add.</li></ul>')+
+ `<h3 class="r"><span>EPF, PF, ESOPs and other</span><button data-add="asset">Add</button></h3>`+classList(non)+`<p class="mute">Housing is shown at full market value. Its loan is under Income, with your other loans.</p>`}
+const fold=(x,val,body)=>`<details class="card"><summary class="r"><b>${esc(x.name)}</b><span>${val}</span></summary>${body}<div class="row"><button class="primary" data-id="${esc(x.id)}">Edit details</button></div></details>`;
+function gainRow(x){const V=num(x.amount),B=num(x.buy);return row("Buy price",B?own(B,x.currency):"Not entered")+(B?row(V>=B?"Gain":"Loss",own(Math.abs(V-B),x.currency)+" ("+(Math.abs(V/B-1)*100).toFixed(1)+"%)",V>=B?"good":"bad"):"")}
+function landCard(x){const V=num(x.amount),yr=num(x.hold),n=yr-BASE+FR,S=yr>=BASE?V*pw(x.growth,n):V;
+ return fold(x,amt(x),row("Size",num(x.size)?num(x.size).toLocaleString("en")+" "+esc(x.unit||""):"Not entered")+(num(x.size)?row("Price per "+esc(String(x.unit||"unit").toLowerCase()),own(V/num(x.size),x.currency)):"")+gainRow(x)+row("Expected return",num(x.growth)+"% a year")+row("Tax when sold",taxText(x))+taxWarn(x)+row("Hold until",yr||"Money is needed")+(yr>=BASE?row("Expected price then",own(S,x.currency)):"")+row("After tax and 2% costs",own(S*(1-FEE)-taxOn(x,S,basis(x)),x.currency)))}
+function propCard(p){const c=p.currency,V=num(p.amount),L=num(p.loan),rent=num(p.rent)*(1-num(p.cost)/100),cf=rent-(L?num(p.emi):0),r=num(cfg.sipReturn)/100,yr=num(p.hold)>=BASE?num(p.hold):BASE+3,m=monthsTo(yr),n=m/12,left=bal(p.loan,p.emi,p.rate,m);
+ const after=S=>S*(1-FEE)-taxOn(p,S,basis(p));let bank=0;for(let i=0;i<m;i++)bank=bank*Math.pow(1+r,1/12)+cf;
+ const sell=(after(V)-L)*Math.pow(1+r,n),hold=g=>after(V*Math.pow(1+g,n))-left+bank,mine=hold(num(p.growth)/100);let lo=-.2,hi=.5;for(let i=0;i<40;i++){const g=(lo+hi)/2;hold(g)>sell?hi=g:lo=g}
+ return fold(p,amt(p),gainRow(p)+row("Outstanding loan",own(L,c))+row("<b>Your equity</b>",own(V-L,c))+row("Rent after costs, a month",own(rent,c))+row("EMI, a month",own(L?p.emi:0,c))+row("<b>Monthly cash flow</b>",own(cf,c),cf<0?"bad":"good")+row("Expected return",num(p.growth)+"% a year")+row("Tax when sold",taxText(p))+taxWarn(p)+row("Hold until",num(p.hold)||"Keep")+`<h3>Hold or sell, at end of ${yr}</h3>`+row("Sell now, invest at "+num(cfg.sipReturn)+"%",own(sell,c))+row("Hold",own(mine,c))+`<div class="${mine>=sell?"good":"bad"}">${mine>=sell?"Holding":"Selling now"} is ahead by ${own(Math.abs(mine-sell),c)}</div><p class="mute">Holding wins if the price grows more than ${(hi*100).toFixed(1)}% a year.</p>`)}
+
+function vCash(){const t=today(),E=T("expense"),reg=E.filter(x=>x.freq!=="Once"),C=[...new Set(reg.map(x=>x.cat||"Other"))].map(c=>({c,v:sum(reg.filter(x=>(x.cat||"Other")===c),perMonth)})).sort((a,b)=>b.v-a.v),mx=Math.max(1,...C.map(c=>c.v));
+ const B=T("asset").filter(a=>num(a.monthly)),K=[...new Set(B.map(a=>a.kind))],free=t.left-t.sip;
+ return tiles([["green","Income a month",money(t.inc)],["slate","Expenses a month",money(t.exp)],["red","Loan EMIs a month",money(t.emi)],[t.left<0?"red":"teal","Left to save",money(t.left)]])+
+ head("Income: "+money(t.inc)+" a month","income")+`<ul>${T("income").map(x=>li(x,esc(x.freq)+(num(x.rise)?", rises "+x.rise+"% a year":"")+(x.after==="Yes"?", continues after retirement":""),amt(x))).join("")}${T("property").filter(p=>num(p.rent)).map(p=>`<li class="edit" tabindex="0" data-id="${esc(p.id)}"><span>${esc(p.name)} rent<div class="mute">Monthly, after costs</div></span><span>${own(num(p.rent)*(1-num(p.cost)/100),p.currency)}</span></li>`).join("")}${T("income").length||t.rent?"":'<li class="mute">Nothing yet. Press Add.</li>'}</ul>`+
+ head("Expenses: "+money(t.exp)+" a month","expense")+(C.length>1?`<div class="card">${C.map(c=>`${row(esc(c.c),money(c.v))}<div class="bar"><i style="width:${c.v/mx*100}%"></i></div>`).join("")}</div>`:"")+ul(E,x=>li(x,esc(x.cat||"Other")+", "+esc(String(x.freq).toLowerCase())+(x.freq==="Once"?" in "+num(x.year):"")+(num(x.rise)?", rises "+x.rise+"% a year":""),amt(x)))+
+ head("Loans: "+money(t.debt),"loan")+`<ul>${T("loan").map(x=>li(x,`${esc(x.kind||"Loan")}, EMI ${own(x.emi,x.currency)}, ${num(x.rate)}%`,amt(x))).join("")}${T("property").filter(p=>num(p.loan)).map(p=>{let m=0;if(num(p.emi))while(m<600&&bal(p.loan,p.emi,p.rate,m)>0)m++;return `<li class="edit" tabindex="0" data-id="${esc(p.id)}"><span>${esc(p.name)} mortgage<div class="mute">EMI ${own(p.emi,p.currency)}, ${num(p.rate)}%${m&&m<600?", ends about "+(BASE+Math.floor((NOW.getMonth()+m)/12)):""}<br>From the housing page</div></span><span>${own(p.loan,p.currency)}</span></li>`}).join("")}${t.debt?"":'<li class="mute">No loans. Press Add if you have one.</li>'}</ul>`+
+ head("Saving each month")+`<div class="card">${row("Income",money(t.inc))}${row("Expenses",money(t.exp))}${row("Loan EMIs",money(t.emi))}${row("<b>Left to save</b>",money(t.left),t.left<0?"bad":"good")}</div>`+
+ head("Where savings go","asset","Add bucket")+`<div class="card">${K.map(k=>row(esc(k),money(sum(B.filter(a=>a.kind===k),a=>inr(a.monthly,a.currency))))).join("")}${row(free<0?"Planned above what is left":"Not yet allocated",money(Math.abs(free)),free<0?"bad":"")}</div>`+(B.length?ul(B,a=>li(a,esc(a.kind),own(a.monthly,a.currency)+" a month")):"")+`<p class="mute">Set an amount under "Saving into this" on any investment. ${cfg.invest==="No"?"Unallocated money is not counted in the plan.":"The plan assumes unallocated money is invested at "+num(cfg.sipReturn)+"% a year. You can turn this off in Profile."}</p>`}
+
+function bars(L){const m=Math.max(1,...L.map(l=>Math.abs(l[1])));return L.map(([a,v,c])=>row(a,money(v))+`<div class="bar"><i style="width:${Math.abs(v)/m*100}%;background:var(--${c||"acc"})"></i></div>`).join("")}
+// age of the person who is retiring (the family member marked Self)
+const ageIn=y=>{const m=items.find(x=>x.type==="member"&&x.rel==="Self"&&num(x.born));return m?y-num(m.born):null};
+const yAge=y=>{const a=ageIn(y);return y+(a===null?"":` (age ${a})`)};
+const ends=(a,mid,b)=>`<div class="r mute ax">${[a,mid,b].filter(Boolean).map(([t,y])=>`<span>${t}${y}${ageIn(y)===null?"":`<br>age ${ageIn(y)}`}</span>`).join("")}</div>`;
+function ageTicks(S,X,y0){if(ageIn(BASE)===null)return "";let h="";for(let y=BASE;y<=S.end;y++)if(ageIn(y)%10===0&&X(y-BASE)>14&&X(y-BASE)<306)h+=`<line x1="${X(y-BASE)}" x2="${X(y-BASE)}" y1="${y0}" y2="${y0+4}" stroke="var(--mute)"/><text x="${X(y-BASE)}" y="${y0+16}" text-anchor="middle" font-size="11" fill="var(--mute)">${ageIn(y)}</text>`;return h+`<text x="2" y="${y0+16}" font-size="11" fill="var(--mute)">Age</text>`}
+function chart(S){const R=S.rows,n=R.length,W=320,Hh=170,hi=Math.max(1,...R.map(r=>Math.max(r.usable,r.req))),X=i=>4+i/(n-1)*312,Y=v=>8+(1-v/hi)*(Hh-16),pts=k=>R.map((r,i)=>X(i).toFixed(1)+","+Y(r[k]).toFixed(1)).join(" ");
+ const sel=Math.min(S.end,Math.max(BASE,lookYear||S.retire-1)),i=sel-BASE,r=R[i],d=r.usable-r.req,ri=S.retire-BASE;
+ return `<div class="key"><span><i class="k1"></i>Your assets</span><span><i class="k2"></i>Needed for what is ahead</span></div><svg id="chart" viewBox="0 0 ${W} ${Hh+14}" width="100%" role="img" aria-label="Assets compared with the amount needed, ${yAge(BASE)} to ${yAge(S.end)}">${ageTicks(S,X,Y(0))}<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><line x1="${X(ri)}" x2="${X(ri)}" y1="0" y2="${Y(0)}" stroke="var(--line)"/><polyline points="${pts("req")}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/><polyline points="${pts("usable")}" fill="none" stroke="var(--acc)" stroke-width="2.5"/><line x1="${X(i)}" x2="${X(i)}" y1="0" y2="${Y(0)}" stroke="var(--ink)" stroke-width=".7"/><circle cx="${X(i)}" cy="${Y(r.req)}" r="4" fill="var(--mute)" stroke="var(--card)" stroke-width="2"/><circle cx="${X(i)}" cy="${Y(r.usable)}" r="4.5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/></svg>${ends(["",BASE],["Retire ",S.retire],["",S.end])}
+ <label>End of year: <b>${yAge(sel)}</b><input type="range" id="look" min="${BASE}" max="${S.end}" value="${sel}"></label>${row("Your assets",money(r.usable))}${row("Needed",money(r.req))}<div class="${d<0?"bad":"good"}">${d<0?"Short by "+money(-d):"Ahead by "+money(d)}</div>${r.goals.length?`<div class="mute">Paid that year: ${r.goals.map(g=>esc(g.n)+" "+money(g.v)).join(", ")}</div>`:""}`}
+function vSummary(){const t=today(),spend=retireSpend(Math.max(BASE,num(cfg.retireYear))).total;
+ const Z=t.all&&spend?sim(wi):null;
+ let h=tiles([["teal","Net worth",money(t.all-t.debt)],[t.left<0?"red":"green","Left to save a month",money(t.left)],Z&&[Z.ok?"green":"red",Z.ok?"Money lasts until":"Money runs short from",Z.ok?Z.end:Z.first,ageIn(BASE)===null?"":"At age "+ageIn(Z.ok?Z.end:Z.first),1]])+head("Income and expenses, a month")+`<div class="card">${bars([["Income",t.inc,"good"],["Expenses",t.exp,"mute"],["Loan EMIs",t.emi,"bad"]])}${row("<b>Left to save</b>",money(t.left),t.left<0?"bad":"good")}</div>`+
+ head("Assets and liabilities")+`<div class="card">${bars([["Liquid assets",t.liquid,"liq"],["Non-liquid assets",t.non,"non"],["Liabilities",t.debt,"bad"]])}${row("<b>Net worth</b>",money(t.all-t.debt))}</div>`;
+ if(!t.all||!spend)return h+`<div class="card"><b>Next step</b><p class="mute">${!t.all?"Add your assets":"Add your retirement expenses under Goals"} to see growth, shortfall and ways to cover it.</p></div>`;
+ const S=Z,trying=describe(wi),bad=S.rows.filter(r=>r.short);
+ h+=(trying?`<div class="card try"><b>Trying out:</b> ${esc(trying)}.<div class="row"><button id="reset">Back to my plan</button></div></div>`:"")+
+ head("Asset growth and long-term goals")+`<div class="card">${chart(S)}</div>`+
+ head("Shortfall by year")+`<div class="card">${S.ok?`<b class="good">No shortfall up to ${yAge(S.end)}.</b><p class="mute">Every goal and expense is paid for on these assumptions.</p>`:`<b class="bad">Money runs short from ${yAge(S.first)}.</b>${row("Years affected",bad.length+" of "+S.rows.length)}${row("Total shortfall, in today's money",money(S.short))}<div class="short" role="img" aria-label="Shortfall by year">${S.rows.map(r=>`<i title="${r.y}: ${money(r.short)}" style="height:${r.short?Math.max(4,r.short/Math.max(...bad.map(b=>b.short))*100):0}%"></i>`).join("")}</div>${ends(["",BASE],S.first>BASE?["Short from ",S.first]:null,["",S.end])}${more("See each year",bad.map(r=>row(yAge(r.y),money(r.short),"bad")).join("")+'<p class="mute">In the prices of each year.</p>')}`}${more("Full year-by-year plan",S.rows.map(r=>`<div class="yr">${row("<b>"+yAge(r.y)+"</b>",money(r.usable))}<div class="mute">In ${money(r.inc)}, living ${money(r.exp)}${r.emi>1?", EMI "+money(r.emi):""}${r.gv?", goals "+money(r.gv):""}${r.short?`, <span class="bad">short ${money(r.short)}</span>`:""}</div></div>`).join(""))}</div>`;
+ h+=`<button class="primary big" data-tab="playbook">${S.ok?"Open your future playbook":"See how to cover it"}</button>`;
+ return h}
+
+/* ---------- playbook: worked out from the entries, on the phone, offline ---------- */
+let coverKey="",coverVal=0;
+// extra lump sum the family would need today if all salaries stopped now
+function coverNeed(){const key=JSON.stringify([items,cfg]);if(key===coverKey)return coverVal;coverKey=key;const b={later:BASE-num(cfg.retireYear)};
+ if(sim(b).ok)return coverVal=0;let hi=Math.max(1,retireSpend(BASE).total);for(let i=0;i<40&&!sim({...b,lump:hi}).ok;i++)hi*=2;return coverVal=bisect(0,hi,v=>sim({...b,lump:v}).ok,26)}
+function moves(){const t=today(),S=sim({}),R=S.retire,P=[],M=[],N=[],up=nice;
+ const tc=sum(T("term"),x=>inr(x.amount,x.currency)),retired=num(cfg.retireYear)<=BASE,dep=T("member").some(x=>["Spouse","Parent"].includes(x.rel)||(["Son","Daughter"].includes(x.rel)&&gradEnd(x)>BASE)),why=retired?"You are already retired":!T("income").some(x=>x.after!=="Yes")?"No salary is entered":!dep?"Nobody is entered as depending on your salary":"",need=why?0:coverNeed();
+ if(why)P.push(["good","No term cover needed on these entries",why+", so there is no income to replace. Review this if that changes.","profile"]);
+ else if(need===null||need>tc)P.push(["bad",tc?`Raise term cover by about ${money(up(need-tc))}`:`Get term cover of about ${money(up(need))}`,`If your salary stopped today, your family would need about ${money(up(need))} on top of your assets to pay for every goal and live on your retirement budget. ${tc?"You have "+money(tc)+".":"No term plan is entered."}`,"profile"]);
+ else P.push(["good",tc?"Term cover looks enough":"Assets would cover your family",`On these figures, ${tc?"your cover and assets":"your assets alone"} would pay for your family's goals and living costs if your salary stopped today.`,"profile"]);
+ for(const x of T("term"))if(num(x.year)&&num(x.year)<R)P.push(["warn",`${x.name} ends before you retire`,`It stops in ${x.year}, but your salary is needed until ${R}.`,"profile"]);
+ const H=T("health");
+ if(!H.length)P.push(["bad","Add your health insurance","Nothing is entered. One hospital stay can undo years of saving, so record what you have now.","profile"]);
+ else if(!H.some(x=>x.source==="Own policy"))P.push(["warn",`Buy your own health policy before ${R}`,"Employer cover normally ends with the job. New policies often have waiting periods and cost more with age, so starting early helps.","profile"]);
+ for(const x of H)if(num(x.year)&&num(x.year)<=BASE)P.push(["warn",`Renew ${x.name}`,`Renewal is marked for ${x.year}.`,"profile"]);
+ const sv=sum(T("asset").filter(a=>a.kind==="Savings account"),a=>inr(a.amount,a.currency)),mo=(retired?retireSpend(BASE).total/12:t.exp)+t.emi;
+ if(mo)sv<mo*6?P.push(["warn",`Build emergency cash to ${money(mo*6)}`,`Your savings account covers ${(sv/mo).toFixed(1)} months of expenses and EMIs. Six months is a common target.`,"assets"]):P.push(["good","Emergency cash is in place",`It covers ${(sv/mo).toFixed(1)} months of expenses and EMIs.`,"assets"]);
+ if(!T("protection").some(x=>x.kind==="Will"))P.push(["warn","Record your will and nominees","If you own property in more than one country, ask a lawyer whether you need a will in each.","vault"]);
+ const free=t.left-t.sip;if(free>t.inc*.01&&!retired)M.push(["warn",`Put ${money(free)} a month to work`,`This is left over but not assigned to any investment. ${cfg.invest==="No"?"Your plan does not count it.":"Your plan already assumes you invest it, so it falls behind if you don't."}`,"cash"]);
+ const g=S.rows.find(r=>r.goals.length);if(t.all&&t.non/t.all>.7&&g&&T("land").length)M.push(["warn",`Plan a land sale by ${Math.max(BASE,g.y-2)}`,`${Math.round(t.non/t.all*100)}% of your assets cannot be used quickly, and ${g.goals[0].n} starts in ${g.y}. Land can take a long time to sell.`,"assets"]);
+ if(R-BASE<=5&&R>BASE&&retireSpend(R).total)M.push(["warn","Protect your first retirement years",`Retirement is ${plural(R-BASE,"year")} away. Consider moving the first two years of spending, about ${money(retireSpend(R).total+retireSpend(R+1).total)}, into lower-risk savings by then.`,"assets"]);
+ for(const x of T("loan"))if(num(x.rate)>num(cfg.sipReturn))M.push(["warn",`Pay off ${x.name} first`,`It costs ${x.rate}%, more than the ${cfg.sipReturn}% you expect to earn.`,"cash"]);
+ const idle=T("asset").filter(a=>num(a.amount)&&!num(a.growth)).map(a=>a.name);if(idle.length)N.push(["Expected return for "+idle.join(", "),"assets"]);
+ const fee=kids().filter(k=>k.grade!=="In college"&&schoolEnd(k)>BASE&&!num((eduOf(k)||{}).fee)).map(k=>k.name);if(fee.length&&!has(cfg.school))N.push(["School fee for "+fee.join(" and ")+". Without it, the real shortfall is larger.","goals"]);
+ const tx=[...T("land"),...T("property")].filter(x=>!has(x.tax)).length;if(tx)N.push([`Tax when sold, for ${plural(tx,"land or housing entry").replace("entrys","entries")}`,"assets"]);
+ if(!has(cfg.r1travel)&&!has(cfg.r2travel))N.push(["Travel budget in retirement","goals"]);
+ return{P,M,N,need,tc,sv,mo,why}}
+function vPlaybook(){const t=today(),spend=retireSpend(Math.max(BASE,num(cfg.retireYear))).total;
+ if(!t.all||!spend)return `<div class="card"><b>Your playbook builds itself.</b><p class="mute">${!t.all?"Add your assets":"Add your retirement expenses under Goals"} to get suggestions.</p></div>`;
+ const XM=Math.pow(10,Math.floor(Math.log10(t.inc||spend/12||1e5)));
+ const S=sim(wi),q=moves(),w=ways(),trying=describe(wi),gap=Math.max(0,(q.need||0)-q.tc);
+ const mv=(L,start)=>L.map(([c,a,d,go])=>`<div class="card mv m-${c}"><b>${esc(a)}</b><p>${esc(d)}</p>${c==="good"?"":`<div class="row"><button data-tab="${go}">Open ${TABS[go]}</button></div>`}</div>`).join("");
+ let h=tiles([[S.ok?"green":"red",S.ok?"Money lasts until":"Money runs short from",S.ok?S.end:S.first,(ageIn(BASE)===null?"":"At age "+ageIn(S.ok?S.end:S.first)+". ")+(trying?"While trying a change":"On your current plan"),1],[gap?"orange":"green","Term cover gap",gap?money(nice(gap)):q.why?"Not needed":"None"],[q.sv<q.mo*6?"orange":"green","Emergency cash",q.mo?(q.sv/q.mo).toFixed(1)+" months":"Not entered"]])+
+ (trying?`<div class="card try"><b>Trying out:</b> ${esc(trying)}.<div class="row"><button data-tab="summary">See the graph</button><button id="reset">Back to my plan</button></div></div>`:"")+
+ head("Close the gap")+(w.base.ok?`<div class="card mv m-good"><b>Your plan works as entered.</b><p>Use the sliders below to test it against surprises.</p></div>`:`<p class="mute">Each is a separate option, worked out from your own figures.</p>`+w.W.map((x,i)=>`<div class="card mv ${x.ok?"m-good":"m-warn"}"><b>${esc(x.t)}</b><p>${esc(x.d)}</p><div class="${x.ok?"good":"bad"}">${x.ok?"Covers the whole shortfall":"Still short by "+money(x.short)+" in today's money"}</div><div class="row"><button data-try="${i}">Try this</button></div></div>`).join(""))+
+ head("Protect your family")+mv(q.P)+(q.M.length?head("Smart moves")+mv(q.M):"")+
+ (q.N.length?head("Fill in for sharper suggestions")+`<ul>${q.N.map(([a,go])=>`<li><span>${esc(a)}</span><span><button data-tab="${go}">Open</button></span></li>`).join("")}</ul>`:"");
+ const sl=(k,l,a,b,s,v,show)=>`<label>${l}: <b>${show}</b><input type="range" data-wi="${k}" min="${a}" max="${b}" step="${s}" value="${v}"></label>`;
+ h+=head("Test your plan")+`<div class="card">${sl("later","Retire later",0,12,1,wi.later,plural(wi.later,"year"))}${sl("extra","Save more a month",0,Math.max(XM*Math.ceil((t.inc||XM)/XM),wi.extra),XM/100,wi.extra,money(wi.extra))}${sl("cut","Spend less in retirement",0,50,1,Math.round(wi.cut*100),Math.round(wi.cut*100)+"%")}${sl("eduCut","Lower the college budget",0,80,5,Math.round(wi.eduCut*100),Math.round(wi.eduCut*100)+"%")}${sl("rupee",cfg.home+" weakens against other currencies, a year",0,6,.5,wi.rupee,wi.rupee+"%")}<p class="mute">Changes here are not saved.</p></div>`+
+ `<div class="card"><b>Want more ideas?</b><p class="mute">This copies a summary of your figures, without family names or anything from the vault, to paste into an AI assistant such as Claude. Nothing is sent until you paste it.</p><button id="ai">Copy summary for AI</button><textarea id="aiout" readonly hidden rows="8"></textarea></div><p class="mute">Estimates, not financial advice. Assumes ${num(cfg.sipReturn)}% return before and ${num(cfg.postReturn)}% after retirement on new savings and sale money. Kept housing is not used to pay for goals. Income tax is not calculated.</p>`;
+ return h}
+
+/* ---------- vault: AES-GCM, key made from the passphrase; nothing readable is stored ---------- */
+const subtle=globalThis.crypto&&crypto.subtle,ITER=600000,b64=u=>{let t="";new Uint8Array(u).forEach(c=>t+=String.fromCharCode(c));return btoa(t)},unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+let vault=null,vkey=null,vsites=null,vshow=new Set(),vlast=0,verr="";
+async function makeKey(pass,salt,iter){const k=await subtle.importKey("raw",new TextEncoder().encode(pass.normalize("NFKC")),"PBKDF2",false,["deriveKey"]);return subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:iter},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function seal(key,head,sites){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(sites)));return{...head,iv:b64(iv),ct:b64(ct)}}
+const unseal=async(key,v)=>JSON.parse(new TextDecoder().decode(await subtle.decrypt({name:"AES-GCM",iv:unb(v.iv)},key,unb(v.ct))));
+const goodVault=v=>v&&["salt","iv","ct"].every(k=>typeof v[k]==="string")&&v.iter>=100000&&v.iter<=5000000;
+function lock(){vkey=null;vsites=null;vshow.clear();if($("form").dataset.type==="site"){if($("dlg").open)$("dlg").close();$("form").innerHTML=""}if(tab==="vault")render()}
+const touch=()=>{vlast=Date.now()};
+setInterval(()=>{if(vkey&&Date.now()-vlast>120000)lock()},5000);
+document.addEventListener("visibilitychange",()=>{if(!vkey)return;if(document.hidden){vshow.clear();if(tab==="vault")render()}else if(Date.now()-vlast>120000)lock()});
+for(const e of["pointerdown","keydown"])document.addEventListener(e,()=>{if(vkey&&Date.now()-vlast<=120000)touch()},true);
+const safeLink=u=>{u=String(u||"").trim();if(!u)return "";if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u="https://"+u;try{const x=new URL(u);return["https:","http:"].includes(x.protocol)?x.href:""}catch(e){return ""}};
+const secret=(id,l,ac)=>`<label>${l}<input id="${id}" type="password" autocomplete="${ac}" autocapitalize="none" spellcheck="false"></label>`;
+function vVault(){let h="";const warn=PREVIEW?'<div class="card mv m-bad"><b>This is a preview.</b><p>Do not enter real passwords here. Use the app on your phone.</p></div>':"",err=verr?`<p class="bad" role="alert">${esc(verr)}</p>`:"";
+ const papers=head("Accounts and papers","contact")+`<p class="mute">Readable without the passphrase, so never put passwords here.</p>`+ul(T("contact"),x=>li(x,[x.kind,x.nominee&&"Nominee: "+x.nominee,x.contact&&"Contact: "+x.contact,x.where&&"Papers: "+x.where,x.note].filter(Boolean).map(esc).join("<br>"),""))+
+ head("Will and nominees","protection")+ul(T("protection"),x=>li(x,esc(x.kind)+(num(x.year)?", review "+x.year:"")+(x.note?". "+esc(x.note):""),num(x.amount)?own(x.amount,x.currency):""));
+ h+=tiles([[vault?"green":"red","Password vault",vault?vkey?"Unlocked":"Locked":"Not set up",vkey?plural(vsites.length,"login"):""],["indigo","Accounts and papers",plural(T("contact").length,"record")]])+warn+head("Websites and apps",vkey?"site":"");
+ if(!subtle)return h+'<div class="card"><p>The vault needs a secure connection. Open the app from its https address.</p></div>'+papers;
+ if(!vault)h+=`<div class="card"><b>Create a family passphrase</b><p class="mute">It locks your user IDs and passwords with encryption. Use at least 12 characters; four or more random words work well.</p>${secret("vp1","Passphrase","new-password")}${secret("vp2","Type it again","new-password")}<label>Where your family can find it (shown on the locked screen; never the passphrase itself)<input id="vhint" placeholder="e.g. sealed envelope with the will"></label>${err}<p class="bad">If the passphrase is lost, nobody can recover these logins. Write it on paper and keep it where your family can reach it.</p><div class="row"><button class="primary" id="vmake">Create vault</button></div></div>`;
+ else if(!vkey)h+=`<div class="card"><b>Locked</b>${vault.hint?`<p>For family: ${esc(vault.hint)}</p>`:""}${secret("vp","Family passphrase","off")}${err}<div class="row"><button id="vwipe">Erase vault</button><button class="primary" id="vopen">Unlock</button></div></div>`;
+ else h+=vsites.map(x=>{const u=safeLink(x.link);return `<div class="card"><div class="r"><b>${esc(x.name)}</b><span class="mute">${esc(x.kind)}</span></div>${u?`<p><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(x.link)}</a></p>`:x.link?`<p>${esc(x.link)}</p>`:""}<div class="cr"><span>User ID<br><b>${esc(x.user)||"Not entered"}</b></span>${x.user?`<button data-vcopy="user" data-v="${esc(x.id)}">Copy</button>`:""}</div><div class="cr"><span>Password<br><b>${!x.pass?"Not entered":vshow.has(x.id)?esc(x.pass):"••••••••"}</b></span>${x.pass?`<span><button data-vshow="${esc(x.id)}">${vshow.has(x.id)?"Hide":"Show"}</button> <button data-vcopy="pass" data-v="${esc(x.id)}">Copy</button></span>`:""}</div>${x.note?`<p>${esc(x.note)}</p>`:""}<div class="row"><button class="primary" data-site="${esc(x.id)}">Edit details</button></div></div>`}).join("")+(vsites.length?"":'<ul><li class="mute">No logins yet. Press Add.</li></ul>')+`<div class="row" style="justify-content:flex-start"><button id="vlock">Lock now</button></div><p class="mute">Locks by itself after 2 minutes without use. Leave out card PINs and one-time codes. Banks usually pay family through the nominee or estate process, so note the nominee too.</p>`;
+ return h+papers}
+async function vaultClick(b){verr="";const D=b.dataset;
+ if(D.vshow){vshow.has(D.vshow)?vshow.delete(D.vshow):vshow.add(D.vshow);render();return}
+ if(D.vcopy){const x=vsites.find(i=>i.id===D.v);try{await navigator.clipboard.writeText(x[D.vcopy]);b.textContent="Copied"}catch(e){b.textContent="Blocked"}return}
+ if(b.id==="vlock")return lock();
+ if(b.id==="vwipe"){if(b.textContent==="Erase vault"){b.textContent="Press again: erases all logins";return}try{await db.del("vault/main")}catch(e){fail()}return}
+ if(b.id==="vmake"){const p=$("vp1").value,hint=$("vhint").value.trim();
+  const bad=p.length<12?"Use at least 12 characters.":new Set(p).size<6?"Use a less repetitive passphrase.":p!==$("vp2").value?"The two entries do not match.":hint.toLowerCase().includes(p.toLowerCase())?"The note must not contain the passphrase.":"";
+  if(bad){verr=bad;let e=b.parentNode.parentNode.querySelector("[role=alert]");if(!e){e=document.createElement("p");e.className="bad";e.setAttribute("role","alert");b.parentNode.before(e)}e.textContent=bad;return}
+  b.disabled=true;b.textContent="Creating…";const salt=crypto.getRandomValues(new Uint8Array(16)),key=await makeKey(p,salt,ITER);
+  try{const v=await seal(key,{v:1,salt:b64(salt),iter:ITER,hint},[]);vkey=key;vsites=[];touch();await db.set("vault/main",v)}catch(e){lock();fail()}return}
+ if(b.id==="vopen"){if(!$("vp").value)return;const p=$("vp").value;b.disabled=true;b.textContent="Unlocking…";const v=vault;
+  try{const key=await makeKey(p,unb(v.salt),v.iter),L=await unseal(key,v);vkey=key;vsites=L;touch()}catch(e){verr="That passphrase did not work. Check capitals and spaces."}render()}}
+async function saveSites(L){const{v,salt,iter,hint}=vault;const n=await seal(vkey,{v,salt,iter,hint},L);await db.set("vault/main",n);vsites=L;render()}
 
 function render(){
- $("nav").innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-current="${k===tab()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${v}</button>`).join("");
- $("cur").textContent=view==="INR"?"Show in AED":"Show in INR";
- if(!ready)return;
- const t=tab(),c=calc();let h="";
- const A=of("asset").reduce((s,x)=>s+inr(x.amount,x.currency),0),L=of("loan").reduce((s,x)=>s+inr(x.amount,x.currency),0);
- const who=items.some(x=>x.type==="member")||cfg.name;
- if(t==="dashboard"){
-  const I=of("income").reduce((s,x)=>s+monthly(x),0),E=of("expense").filter(x=>x.freq!=="Once").reduce((s,x)=>s+monthly(x),0),M=of("loan").reduce((s,x)=>s+inr(x.emi,x.currency),0);
-  const blank=items.filter(x=>!["goal","protection","member"].includes(x.type)&&!num(x.amount)).length;
-  const up=[...of("goal").map(g=>({n:g.name,y:num(g.year),v:inr(g.amount*Math.pow(1+num(g.inflation)/100,Math.max(0,g.year-BASE)),g.currency,g.year)})),...of("expense").filter(x=>x.freq==="Once").map(x=>({n:x.name,y:num(x.year),v:inr(x.amount,x.currency)})),{n:"Retirement starts",y:c.retire,v:c.groups[0].need}].sort((a,b)=>a.y-b.y);
-  h=(cfg.name?`<h2>Hello, ${esc(cfg.name)}</h2>`:"")+(who?"":`<div class="card"><b>Welcome. Start with your basics.</b><p class="mute">Add your name, family and goals, then your money.</p><button class="primary" data-tab="assumptions">Set up profile</button></div>`)+(blank?`<p class="mute">${blank} entries still need a value, so totals are incomplete. Fill them in under Money.</p>`:"")+
-  `<div class="hero">Net worth<div class="big">${money(A-L)}</div><div class="mute">Assets ${money(A)}, loans ${money(L)}</div></div><div class="grid">
-  <div class="card">Monthly surplus<div class="big ${I-E-M<0?"bad":""}">${money(I-E-M)}</div><div class="mute">Income ${money(I)}, spending ${money(E)}, EMI ${money(M)}</div></div>
-  <div class="card">Retirement<div class="big">${c.retire}</div><div class="mute">${c.retire-BASE} years away. Spend then: ${money(c.spend)} a month</div></div></div>
-  <h2>Goals</h2>${goalCards(c)}`+[["Short term (0–2 years)",0,2],["Medium term (3–7 years)",3,7],["Long term (8+ years)",8,99]].map(([n,a,b])=>`<h2>${n}</h2><ul>${up.filter(u=>Math.max(0,u.y-BASE)>=a&&u.y-BASE<=b).map(u=>`<li><span>${esc(u.n)}<div class="mute">${u.y}</div></span><span>${money(u.v)}</span></li>`).join("")||"<li class='mute'>Nothing planned</li>"}</ul>`).join("");
- }
- if(t==="money")h=list("asset","Assets",x=>`${x.kind}, ${x.owner}${x.goal&&x.goal!=="None"?", for "+x.goal.toLowerCase():""}${x.note?". "+x.note:""}`)+list("loan","Loans",x=>`EMI ${num(x.emi).toLocaleString("en")}${x.note?". "+x.note:""}`)+list("income","Income",x=>x.freq+(x.after==="Yes"?", continues after retirement":""))+list("expense","Expenses",x=>x.freq+(x.freq==="Once"?" in "+x.year:""))+list("protection","Protection",x=>x.kind+(x.year?", review "+x.year:"")+(x.note?". "+x.note:""));
- if(t==="goals")h=goalCards(c)+list("goal","Your goals",x=>`${x.cat}, ${x.year}, ${x.inflation}% inflation`)+`<p class="mute">Goals are paid from assets marked "Set aside for" that group. Change retirement spend under Settings.</p>`;
- if(t==="whatif")h=`<p class="mute">Try a change. Nothing is saved.</p><div class="card">${[["retire","Retire later (years)",0,10,1],["delay","Land sells late (years)",0,10,1],["rupee","Rupee weakens (% a year)",0,6,.5]].map(([k,l,a,b,s])=>`<label>${l}: <b>${wi[k]}</b><input type="range" id="wi_${k}" data-wi="${k}" min="${a}" max="${b}" step="${s}" value="${wi[k]}"></label>`).join("")}</div><h2>Result</h2>${goalCards(c)}`;
- if(t==="assumptions"){const M=of("member");h=`<h2>Family (${M.length})<button data-add="member">Add</button></h2><ul>${M.map(x=>`<li class="edit" tabindex="0" data-id="${esc(x.id)}"><span>${esc(x.name)}<div class="mute">${esc(x.rel)}</div></span><span>${BASE-x.born} years</span></li>`).join("")||"<li class='mute'>Add yourself first, then your family.</li>"}</ul>`+list("goal","Goals",x=>`${x.cat}, ${x.year}`)+`<h2>Basics and assumptions</h2><form id="cfg" class="card"><label>Your name<input id="c_name" name="name" value="${esc(cfg.name)}"></label><label>Where you plan to retire<input id="c_city" name="city" value="${esc(cfg.city)}"></label>${[["retireYear","Retirement year"],["spend","Monthly retirement spend, today's ₹"],["inflation","Inflation % a year"],["wr","Yearly withdrawal from corpus %"],["sipReturn","Expected SIP return %"],["usdInr","₹ per USD"],["aedInr","₹ per AED"],["sgdInr","₹ per SGD"]].map(([k,l])=>`<label>${l}<input id="c_${k}" name="${k}" type="number" step="any" min="0" required value="${esc(cfg[k])}"></label>`).join("")}<div class="row"><button class="primary">Save assumptions</button></div></form><p class="mute">Exchange rates are typed in, not live. Check them now and then. Taxes are not calculated.</p><button id="copy">Copy a backup of all entries</button><label>Restore: paste a backup here (replaces what is on this device)<input id="back"></label><button id="restore">Restore backup</button><p class="mute">Your entries are saved only in this browser on this device. Clearing browser data removes them, so keep a backup.</p>`}
- $("view").innerHTML=h;$("fab").hidden=!["dashboard","money","goals"].includes(t);
-}
+ if(!ready)return;if(!tab)tab=T("member").length?"summary":"profile";
+ $("nav").innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-current="${k===tab}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${v}</button>`).join("");
+ $("title").textContent=TITLE[tab]||TABS[tab];const C=curs();$("cur").innerHTML=C.map(c=>`<option ${c===viewCur()?"selected":""}>${esc(c)}</option>`).join("");$("curw").hidden=C.length<2;
+ const miss=[...usedCurs()].filter(c=>c!==cfg.home&&!num(cfg.rates[c]));
+ const open=[...document.querySelectorAll("#view details")].map(d=>d.open);
+ $("view").innerHTML=(miss.length?`<div class="card mv m-bad"><b>Add a rate for ${esc(miss.join(", "))}</b><p>Entries in ${miss.length>1?"these currencies":"this currency"} are left out of every total until you do.</p>${miss.map(c=>`<button class="primary" data-fx="${esc(c)}">Add ${esc(c)}</button>`).join(" ")}</div>`:"")+{profile:vProfile,goals:vGoals,assets:vAssets,cash:vCash,summary:vSummary,playbook:vPlaybook,vault:vVault}[tab]();
+ const D=document.querySelectorAll("#view details");if(D.length===open.length)D.forEach((d,i)=>d.open=open[i]);
+ $("fab").hidden=!["goals","assets","cash"].includes(tab)}
 
-const fail=e=>{$("msg").textContent="That did not save. Your browser may be blocking storage."};
-function openForm(type,x){
- const s=SCHEMA[type],d=x?{...x,...(x.born?{age:BASE-x.born}:{})}:{currency:"INR",owner:"Joint",goal:"None",year:BASE+1,inflation:6};
- $("form").innerHTML=`<b>${x?"Edit":"Add"} ${s.title.toLowerCase()}</b>`+s.f.map(f=>{const o_=typeof f.o==="function"?f.o():f.o;return `<label>${f.l}${f.t==="select"?`<select name="${f.k}">${o_.map(o=>`<option ${d[f.k]===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`:f.t==="list"?`<input name="${f.k}" list="dl_${f.k}" required value="${esc(d[f.k]??"")}"><datalist id="dl_${f.k}">${o_.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`:`<input name="${f.k}" type="${f.t}" ${f.t==="number"?'step="any" min="'+(f.k==="growth"?-50:0)+'"':""} ${f.k==="name"?"required":""} value="${esc(d[f.k]??"")}">`}</label>`}).join("")+`<div class="row">${x?'<button type="button" id="del">Delete</button>':""}<button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div>`;
- $("form").dataset.type=type;$("form").dataset.id=x?x.id:"";$("dlg").showModal();
-}
-$("form").onsubmit=async e=>{e.preventDefault();const f=$("form"),o={type:f.dataset.type};
- for(const fl of SCHEMA[o.type].f){const v=f.elements[fl.k].value;o[fl.k]=fl.t==="number"?(v===""?null:Number(v)):v}
- if(o.type==="member"){o.born=BASE-num(o.age);delete o.age}
- const id=f.dataset.id||"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- try{await db.doc("items/"+id).set(o);$("dlg").close();$("msg").textContent=""}catch(err){$("dlg").close();fail(err)}};
-document.addEventListener("click",async e=>{const b=e.target.closest("button,li.edit");if(!b)return;
- if(b.dataset.tab){location.hash=b.dataset.tab;scrollTo(0,0)}
- else if(b.id==="fab")$("pick").showModal();
+/* ---------- forms ---------- */
+const fail=()=>{$("msg").textContent="That did not save. Your browser may be blocking storage."};
+const NEW={edu:{inflation:5,yrs:4},marry:{inflation:6,at:27},home:{name:"Home",mode:"Buy",inflation:6},car:{name:"Car",inflation:5},goal:{inflation:6},asset:{kind:"Mutual fund",owner:"Joint",goal:"None",liq:"Auto"},property:{owner:"Joint",goal:"None"},land:{owner:"Joint",goal:"None"},expense:{cat:"Household"}};
+function openForm(type,x,isCfg){const s=isCfg?CFG[type]:SCHEMA[type];
+ if(!isCfg&&["edu","marry"].includes(type)&&!kids().length){$("msg").textContent="Add your children under Profile first.";tab="profile";render();scrollTo(0,0);return}
+ const d=type==="fx"||type==="fxhome"?fxVals():isCfg?cfg:x?{...x,...(x.born?{age:BASE-x.born}:{})}:{currency:cfg.home,feeCur:cfg.home,...NEW[type]};
+ if(type==="member"&&x&&x.grade){const n=gradeNo(x);if(n!==null)d.grade=n<0?"KG1":n===0?"KG2":n<=12?String(n):"In college"}
+ $("form").innerHTML=`<b>${type==="fx"?(fxCode?"Edit: "+curName(fxCode):"Add: currency"):type==="fxhome"?"Change main currency to "+fxCode:(isCfg||x?"Edit":"Add")+": "+s.title.toLowerCase()}</b>`+s.f.map(f=>{if(f.h)return `<h3>${f.h}</h3>`;let o=typeof f.o==="function"?f.o():f.o;if(f.t==="select"&&has(d[f.k])&&!o.includes(d[f.k]))o=[...o,d[f.k]];
+  if(f.k==="code"&&fxCode)return "";
+  return `<label>${typeof f.l==="function"?f.l():f.l}${f.t==="select"?`<select name="${f.k}">${o.map(v=>`<option value="${esc(v)}" ${d[f.k]===v?"selected":""}>${esc(f.k==="code"?curName(v):v)}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t}" ${type==="site"&&["link","user","pass"].includes(f.k)?'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"':""} ${f.t==="number"?`step="any" inputmode="decimal" min="${["growth","rise"].includes(f.k)?-50:0}"`:""} ${f.k==="name"&&!isCfg||["retireYear","life"].includes(f.k)?"required":""} value="${esc(d[f.k]??"")}">`}</label>`}).join("")+`<div class="row">${(x&&!isCfg)||(type==="fx"&&fxCode)?'<button type="button" id="del">Delete</button>':""}<button type="button" id="cancel">Cancel</button><button type="button" class="primary" id="save">Save</button></div>`;
+ Object.assign($("form").dataset,{type,id:x?x.id:"",cfg:isCfg?"1":""});$("dlg").showModal();$("dlg").scrollTop=0}
+const sig=v=>Number(v.toPrecision(10));
+function fxVals(){const r=fxCode?cfg.rates[fxCode]:0;return r?(r<.1?{b:sig(1/r)}:{a:sig(r)}):{}}
+// switch the main currency and restate every rate in it; entries keep their own currency
+async function setHome(n,r){const k=r||cfg.rates[n],o=cfg.home,c={...cfg,home:n,view:n,rCur:cfg.rCur||o,rates:{}};
+ if(k){for(const x in cfg.rates)if(x!==n)c.rates[x]=sig(cfg.rates[x]/k);c.rates[o]=sig(1/k)}else c.rCur=n;
+ wi={...WI0};try{await db.set("config/main",c)}catch(e){fail()}}
+async function saveFx(type){const f=$("form"),a=num(f.elements.a.value),b=num(f.elements.b.value),r=a>0?a:b>0?1/b:0,old=f.querySelector("[role=alert]");if(old)old.remove();
+ if(!r||(a>0&&b>0&&Math.abs(a*b-1)>.02)){const e=document.createElement("p");e.className="bad";e.setAttribute("role","alert");e.textContent=r?"These two rates do not agree. Fill in only one.":"Enter a rate above zero.";f.querySelector(".row").before(e);return}
+ if(type==="fxhome")await setHome(fxCode,r);else{const c=fxCode||f.elements.code.value;try{await db.set("config/main",{...cfg,rates:{...cfg.rates,[c]:sig(r)}})}catch(e){fail()}}
+ $("dlg").close()}
+async function save(){const f=$("form");if(!f.reportValidity())return;if(["fx","fxhome"].includes(f.dataset.type))return saveFx(f.dataset.type);const isCfg=!!f.dataset.cfg,type=f.dataset.type,o=isCfg?{...cfg}:{type};
+ for(const fl of(isCfg?CFG:SCHEMA)[type].f){if(fl.h)continue;const v=f.elements[fl.k].value;o[fl.k]=fl.t==="number"?(v===""?null:Number(v)):v}
+ if(type==="member"){o.born=BASE-num(o.age);delete o.age;o.fin=FIN}
+ if(type==="site"){if(!vkey)return;const id=f.dataset.id||"s"+b64(crypto.getRandomValues(new Uint8Array(9))).replace(/[^a-z0-9]/gi,"");delete o.type;
+  try{await saveSites(f.dataset.id?vsites.map(x=>x.id===id?{...o,id}:x):[...vsites,{...o,id}]);$("msg").textContent=""}catch(e){fail()}$("dlg").close();return}
+ const old=items.find(i=>i.id===f.dataset.id);
+ try{if(isCfg)await db.set("config/main",o);else{const id=f.dataset.id||"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+   const more={};if(type==="member"&&old&&old.name!==o.name)for(const e of items)if((e.type==="edu"||e.type==="marry")&&e.child===old.name){const{id:i,...r}=e;more["items/"+i]={...r,child:o.name}}
+   await db.set("items/"+id,o,more)}
+  $("msg").textContent=""}catch(e){fail()}$("dlg").close()}
+document.addEventListener("click",async e=>{
+ const c=e.target.closest("#chart");if(c){const b=c.getBoundingClientRect(),E=sim(wi).end;lookYear=Math.round(BASE+Math.min(1,Math.max(0,((e.clientX-b.left)/b.width*320-4)/312))*(E-BASE));render();return}
+ const b=e.target.closest("button,li.edit");if(!b)return;const D=b.dataset;
+ if(D.vshow||D.vcopy||["vlock","vwipe","vmake","vopen"].includes(b.id))vaultClick(b);
+ else if(D.site)openForm("site",vsites.find(i=>i.id===D.site));
+ else if(D.tab){if(D.tab!==tab){verr="";vshow.clear()}tab=D.tab;$("msg").textContent="";render();scrollTo(0,0)}
+ else if(D.cfg)openForm(D.cfg,null,true);
+ else if(D.add){if($("pick").open)$("pick").close();openForm(D.add)}
+ else if(D.id){const x=items.find(i=>i.id===D.id);openForm(x.type,x)}
+ else if(D.try){wi={...WI0,rupee:wi.rupee,...ways().W[D.try].sc};render();scrollTo(0,0)}
+ else if(b.id==="reset"){wi={...WI0};render()}
+ else if(b.id==="save")save();
+ else if(b.id==="fab"){$("pickl").innerHTML=(tab==="goals"?GOALS:tab==="assets"?["asset","land","property"]:["income","expense","loan","asset"]).map(t=>`<button data-add="${t}">${SCHEMA[t].title}</button>`).join("");$("pick").showModal()}
  else if(b.id==="pickx")$("pick").close();
- else if(b.id==="cur"){view=view==="INR"?"AED":"INR";render()}
- else if(b.dataset.add){if($("pick").open)$("pick").close();openForm(b.dataset.add)}
- else if(b.dataset.id)openForm(items.find(i=>i.id===b.dataset.id).type,items.find(i=>i.id===b.dataset.id));
  else if(b.id==="cancel")$("dlg").close();
- else if(b.id==="del"){if(b.textContent==="Delete"){b.textContent="Press again to delete";return}try{await db.doc("items/"+$("form").dataset.id).delete()}catch(err){fail(err)}$("dlg").close()}
- else if(b.id==="restore"){try{db.restore($("back").value);$("msg").textContent="Backup restored."}catch(err){$("msg").textContent="That is not a valid backup. Paste the whole copied text."}}
- else if(b.id==="copy"){try{await navigator.clipboard.writeText(JSON.stringify({cfg,items},null,1));b.textContent="Copied. Paste it into a safe file."}catch(err){b.textContent="Copying is blocked in this view"}}
-});
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("li.edit"))e.target.click()});
-document.addEventListener("change",e=>{const k=e.target.dataset.wi;if(k){wi[k]=Number(e.target.value);render();$("wi_"+k).focus()}});
-document.addEventListener("submit",async e=>{if(e.target.id!=="cfg")return;e.preventDefault();const o={};for(const k in DEF)o[k]=Number(e.target.elements[k].value);o.name=e.target.elements.name.value;o.city=e.target.elements.city.value;
- try{await db.doc("config/main").set(o);$("msg").textContent="";e.target.querySelector(".primary").textContent="Saved"}catch(err){fail(err)}});
-addEventListener("hashchange",render);
+ else if(D.fx!==undefined){fxCode=D.fx;openForm("fx",null,true)}
+ else if(b.id==="del"){if(b.textContent==="Delete"){b.textContent="Press again to delete";return}const id=$("form").dataset.id;try{if($("form").dataset.type==="fx"){if(usedCurs().has(fxCode)){b.textContent="In use by your entries";return}const r={...cfg.rates};delete r[fxCode];await db.set("config/main",{...cfg,rates:r})}else if($("form").dataset.type==="site")await saveSites(vsites.filter(x=>x.id!==id));else await db.del("items/"+id)}catch(x){fail()}$("dlg").close()}
+ else if(b.id==="restore"){try{db.restore($("back").value);$("msg").textContent="Backup restored."}catch(x){$("msg").textContent="That is not a valid backup. Paste the whole copied text."}scrollTo(0,0)}
+ else if(b.id==="copy"){try{await navigator.clipboard.writeText(JSON.stringify({cfg,items,...(vault?{vault}:{})}));b.textContent="Copied. Paste it into a safe place."}catch(x){b.textContent="Copying is blocked in this view"}}
+ else if(b.id==="ai"){const t=aiText();try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(x){$("aiout").hidden=false;$("aiout").value=t;$("aiout").select()}}});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;if(e.target.matches("li.edit"))e.target.click();else if(e.target.id==="vp")$("vopen").click()});
+$("dlg").addEventListener("close",()=>{if($("form").dataset.type==="site")$("form").innerHTML=""});
+$("form").addEventListener("submit",e=>{e.preventDefault();save()});
+document.addEventListener("change",async e=>{
+ if(e.target.id==="cur"){try{await db.set("config/main",{...cfg,view:e.target.value})}catch(x){fail()}return}
+ if(e.target.id==="homecur"){const n=e.target.value;if(n===cfg.home)return;if(cfg.rates[n]||![...usedCurs()].some(c=>c!==n))return setHome(n);fxCode=n;render();openForm("fxhome",null,true);return}
+ const k=e.target.dataset&&e.target.dataset.wi;if(e.target.id==="look"){lookYear=num(e.target.value);render();$("look").focus({preventScroll:true})}
+ else if(k){wi[k]=num(e.target.value)/(["cut","eduCut"].includes(k)?100:1);render();document.querySelector(`[data-wi="${k}"]`).focus({preventScroll:true})}});
 
-window.claude?.hot?.snapshot(()=>({wi,view,draft:$("dlg").open?{type:$("form").dataset.type,id:$("form").dataset.id,v:Object.fromEntries(new FormData($("form")))}:null}));
-let draft=null;
-function start(d){if(d&&d.wi){wi=d.wi;view=d.view;draft=d.draft}boot()}
-function localStore(){
- const KEY="household-planner-v1";let data={};
- try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
- const subs=[],emit=()=>subs.forEach(f=>f());
- const save=next=>{localStorage.setItem(KEY,JSON.stringify(next));data=next;emit()};
- return{
-  doc:p=>({set:async o=>save({...data,[p]:o}),delete:async()=>{const n={...data};delete n[p];save(n)},
-   onSnapshot:f=>{const g=()=>f({exists:!!data[p],data:()=>data[p]});subs.push(g);g()}}),
-  collection:c=>({onSnapshot:f=>{const g=()=>f({docs:Object.keys(data).filter(k=>k.startsWith(c+"/")).map(k=>({id:k.slice(c.length+1),data:()=>data[k]}))});subs.push(g);g()}}),
-  restore:t=>{const j=JSON.parse(t),n={"config/main":j.cfg};for(const i of j.items){if(!SCHEMA[i.type]||!/^[a-z0-9]+$/i.test(i.id))throw 0;const{id,...o}=i;n["items/"+id]=o}save(n)}
- };
-}
-async function boot(){
- render();
- const slow=setTimeout(()=>{if(!ready)$("view").textContent="Your figures have not loaded. Open this page while signed in to Claude."},10000);
- db=localStore();
- if(!db){clearTimeout(slow);$("view").textContent="Saved figures are not available here. Open this page signed in to Claude.";return}
- let got=0;const done=bit=>{got|=bit;if(got===3){ready=true;clearTimeout(slow);if(!(tab()==="assumptions"&&document.activeElement?.closest("#cfg")))render();
-   if(draft){openForm(draft.type,draft.id?{id:draft.id,...draft.v}:draft.v);$("form").dataset.id=draft.id;draft=null}}};
- const err=()=>{$("msg").textContent="Could not read your figures. Reopen the page."};
- db.collection("items").onSnapshot(s=>{items=s.docs.map(d=>({...d.data(),id:d.id}));done(1)},err);
- db.doc("config/main").onSnapshot(s=>{cfg={...DEF,...(s.exists?s.data():{})};done(2)},err);
-}
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+/* ---------- storage; entries from older versions are converted when read ---------- */
+function upgrade(x){x={...x};
+ if(x.type==="goal"&&x.cat){const k=kids0.find(n=>String(x.name).includes(n));
+  if(x.cat==="Education"&&k)return{id:x.id,type:"edu",child:k,aspiration:"",currency:x.currency,amount:x.amount,yrs:4,year:null,inflation:x.inflation,feeCur:"AED",fee:null,note:x.note||""};
+  if(x.cat==="Weddings"&&k)return{id:x.id,type:"marry",child:k,currency:x.currency,amount:x.amount,at:27,inflation:x.inflation,note:x.note||""}}
+ if(x.goal==="Education")x.goal="Kids education";if(x.goal==="Weddings")x.goal="Kids marriage";
+ if(x.type==="asset"){x.kind={"Mutual fund / SIP":"Mutual fund",Shares:"Stock",Cash:"Savings account"}[x.kind]||x.kind;
+  if(x.kind==="Land"||x.kind==="Property"){const t=x.kind==="Land"?"land":"property";return{...x,type:t,hold:t==="land"?null:x.year>BASE?x.year:null}}}
+ if(x.type==="protection"){if(x.kind==="Term insurance")return{...x,type:"term"};if(x.kind==="Health insurance")return{...x,type:"health",source:x.source||"Own policy"}}
+ if(x.type==="expense"&&!x.cat)x.cat="Household";return x}
+let kids0=[];
+function store(){const KEY="household-planner-v1";let data={};/*SEED*/try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}/*END*/
+ const load=()=>{const L=Object.keys(data).filter(k=>k.startsWith("items/")).map(k=>({...data[k],id:k.slice(6)}));kids0=L.filter(x=>x.type==="member"&&["Son","Daughter"].includes(x.rel)).map(x=>x.name);items=L.map(upgrade);
+  const c=data["config/main"]||{};cfg={...DEF,...c};if(!c.home&&num(c.usdInr)){cfg.home="INR";cfg.rates={USD:num(c.usdInr),AED:num(c.aedInr),SGD:num(c.sgdInr)}}for(const k of["usdInr","aedInr","sgdInr"])delete cfg[k];
+  if(!/^[A-Z]{3}$/.test(cfg.home))cfg.home="INR";cfg.rates=Object.fromEntries(Object.entries(cfg.rates||{}).filter(([k,v])=>/^[A-Z]{3}$/.test(k)&&k!==cfg.home&&num(v)>0));cfg.rCur=cfg.rCur||cfg.home;
+  if(num(c.spend)&&!has(c.r1other)&&!has(c.r2other)){cfg.r1other=cfg.r2other=c.spend}delete cfg.spend;delete cfg.wr;const v=data["vault/main"]||null;if(!v||!vault||v.salt!==vault.salt){if(vault){vkey=null;vsites=null}}vault=v;waysKey="";ready=true;render()};
+ const put=n=>{/*W*/localStorage.setItem(KEY,JSON.stringify(n));/*X*/data=n;load()};
+ return{load,set:async(k,o,m)=>put({...data,...(m||{}),[k]:o}),del:async k=>{const n={...data};delete n[k];put(n)},
+  restore:t=>{const j=JSON.parse(t),n={"config/main":j.cfg};if(!j.cfg||!Array.isArray(j.items))throw 0;for(const i of j.items){if(!SCHEMA[i.type]||i.type==="site"||!/^[a-z0-9]+$/i.test(i.id))throw 0;const{id,...o}=i;n["items/"+id]=o}if(j.vault){if(!goodVault(j.vault))throw 0;n["vault/main"]=j.vault}else if(data["vault/main"])n["vault/main"]=data["vault/main"];put(n)}}}
+db=store();db.load();
+
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
