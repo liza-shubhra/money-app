@@ -67,7 +67,7 @@ const curs=()=>[cfg.home,...Object.keys(cfg.rates).sort()];
 const COMMON=["INR","AED","USD","SGD","EUR","GBP","SAR","QAR","OMR","KWD","BHD","AUD","CAD","NZD","CHF","JPY","CNY","HKD","MYR","THB","IDR","PHP","LKR","BDT","PKR","NPR","ZAR"];
 const ALLCUR=(()=>{let L=[];try{L=Intl.supportedValuesOf("currency")}catch(e){}return[...COMMON,...L.filter(c=>!COMMON.includes(c)&&!/^X/.test(c))]})();
 const curName=c=>{try{const n=new Intl.DisplayNames(["en"],{type:"currency"}).of(c);return n&&n!==c?c+" · "+n:c}catch(e){return c}};
-const usedCurs=()=>new Set([...items.flatMap(x=>[x.currency,x.type==="edu"&&x.fee?x.feeCur:""]),["school","r1other","r1travel","r1misc","r2other","r2travel","r2misc"].some(k=>cfg[k])?cfg.rCur:""].filter(Boolean));
+const usedCurs=()=>new Set([...items.flatMap(x=>[x.currency,x.type==="edu"&&x.feem?x.feeCur:""]),["school","r1other","r1travel","r1misc","r2other","r2travel","r2misc"].some(k=>cfg[k])?cfg.rCur:""].filter(Boolean));
 const OWN=["Me","Wife","Joint","Children"];
 const GR=["Not in school","KG1","KG2","1","2","3","4","5","6","7","8","9","10","11","12","In college"];
 const BUCKETS=["None","Retirement","Kids education","Kids marriage","Home","Car","Other"];
@@ -82,7 +82,7 @@ const cur=F("currency","Currency","select",curs),note=F("note","Note"),infl=F("i
 const TAX=[F("tax","Tax when sold %","number"),F("taxon","Tax charged on","select",TAXON)];
 const SCHEMA={
 member:{title:"Family member",f:[F("name","Name"),F("rel","Relation","select",["Self","Spouse","Son","Daughter","Parent","Other"]),F("age","Age today","number"),F("grade","Grade this school year (children)","select",GR)]},
-edu:{title:"Kids education",f:[F("child","Child","select",kidNames),F("aspiration","Aspiration (e.g. engineering, medicine, study abroad)"),cur,F("amount","Total college cost at today's price","number"),F("yrs","Years of college","number"),F("year","College start year (blank = worked out from grade)","number"),infl,H("School fee today"),F("feeCur","School fee currency","select",curs),F("fee","School fee now, a year","number"),note]},
+edu:{title:"Kids education",f:[F("child","Child","select",kidNames),F("aspiration","Aspiration (e.g. engineering, medicine, study abroad)"),H("Stage 1: school, until grade 12"),F("feeCur","School fee currency","select",curs),F("feem","School fee now, a month","number"),H("Stage 2: college / graduation"),cur,F("amount","Total college fee at today's price","number"),F("yrs","Years of college","number"),F("year","College start year (blank = worked out from grade)","number"),infl,note]},
 marry:{title:"Kids marriage",f:[F("child","Child","select",kidNames),cur,F("amount","Marriage expense at today's price","number"),F("at","Marriage age","number"),infl,note]},
 home:{title:"Home for residence",f:[F("name","Name"),F("mode","Buy or rent","select",["Buy","Rent"]),cur,F("amount","If buying: price at today's value","number"),F("rentm","If renting: rent a month at today's value","number"),F("year","Year to buy or start renting (rent: blank = retirement)","number"),infl,note]},
 car:{title:"Car",f:[F("name","Name"),cur,F("amount","Car price today","number"),F("year","Year to buy (blank = your retirement year)","number"),F("every","Replace every how many years (blank = once)","number"),infl,note]},
@@ -157,9 +157,14 @@ const goalStart=x=>{const P=payments(x,num(cfg.retireYear),lifeEnd());return P.l
 const term=n=>n<3?0:n<=6?1:2;
 // retirement spending in year y, in rupees
 function retireSpend(y){const c=cfg.rCur,f=pw(cfg.inflation,y-BASE),K=kids().filter(k=>{const e=schoolEnd(k);return k.grade!=="In college"&&e>y});
- const school=sum(K,k=>{const e=eduOf(k);return has(cfg.school)?inr(num(cfg.school)*12,c,y):e?inr(e.fee,e.feeCur,y):0})*pw(cfg.schoolInfl,y-BASE);
+ const school=sum(K,k=>{const e=eduOf(k);return has(cfg.school)?inr(num(cfg.school)*12,c,y):e?inr(num(e.feem)*12,e.feeCur,y):0})*pw(cfg.schoolInfl,y-BASE);
  const p=K.length?"r1":"r2",living=inr(num(cfg[p+"other"])*12+num(cfg[p+"travel"])+num(cfg[p+"misc"])*12,c,y)*f;
  return{school,living,total:school+living,kids:K.length}}
+
+// school fees for one child, split into the years before and after retirement
+function schoolSplit(e,k){const end=k&&k.grade!=="In college"?schoolEnd(k):null,R=Math.max(BASE,num(cfg.retireYear)),o={end,pre:{n:0,v:0},post:{n:0,v:0}};
+ for(let y=BASE;end&&y<end;y++){const old=y>=R,s=old?o.post:o.pre,f=old&&has(cfg.school)?inr(num(cfg.school)*12,cfg.rCur,y):inr(num(e.feem)*12,e.feeCur,y);s.n++;s.v+=f*pw(cfg.schoolInfl,y-BASE)}
+ return o}
 
 /* ---------- loans, tax, sale ---------- */
 const memo={};
@@ -280,13 +285,19 @@ for(const[y,n]of retSteps())all.push({x:null,n,y,m:retireSpend(y).total/12});
  const set=b=>{const L=[...T("asset"),...T("land"),...T("property")].filter(a=>a.goal===b);return L.length?row("Assets set aside today",money(sum(L,a=>inr(num(a.amount)-num(a.loan),a.currency)))):""};
  const card=(x,rows)=>`<div class="card"><b>${esc(nameOf(x))}</b>${rows}<div class="row"><button class="primary" data-id="${esc(x.id)}">Edit details</button></div></div>`;
  const tot=x=>sum(payments(x,R,E),p=>p.v),miss='<span class="bad">Add value</span>';
- h+=head("Kids education","edu")+(T("edu").length?`<div class="card">${row("Cost at today's price",money(sum(T("edu"),x=>inr(x.amount,x.currency))))}${row("Cost in future prices",money(sum(T("edu"),tot)))}${set("Kids education")}</div>`:"")+T("edu").map(x=>{const k=kid(x.child),s=eduStart(x);return card(x,row("Aspiration",esc(x.aspiration)||"Not entered")+row("Grade now",k&&gradeText(k)||"Add in Profile")+row("College starts",`${s} (${plural(Math.max(0,s-BASE),"year")} to go)`)+row("College cost today",num(x.amount)?own(x.amount,x.currency):miss)+row("Cost in future prices",money(tot(x)))+row("School fee now, a year",num(x.fee)?own(x.fee,x.feeCur):miss)+row("Inflation",num(x.inflation)+"%"))}).join("");
+ const E2=T("edu").map(x=>({x,k:kid(x.child)})).map(o=>({...o,s:schoolSplit(o.x,o.k)})),yrs=n=>plural(n,"year"),
+  sch=(o,p)=>!o.s[p].n?"None":o.s[p].v?money(o.s[p].v):miss,tp=p=>sum(E2,o=>o.s[p].v),col=sum(T("edu"),tot),
+  gap=E2.some(o=>(o.s.pre.n&&!o.s.pre.v)||(o.s.post.n&&!o.s.post.v));
+ h+=head("Kids education","edu")+(E2.length?`<div class="card"><b>All children, in future prices</b>${row("School before retirement<div class=\"s\">Paid from salary</div>",money(tp("pre")))}${row("School after retirement<div class=\"s\">Paid from savings</div>",money(tp("post")))}${row("College / graduation",money(col))}${row("<b>Total</b>","<b>"+money(tp("pre")+tp("post")+col)+"</b>")}${gap?'<div class="bad">Some school fees are not entered, so the total is too low.</div>':""}${set("Kids education")}</div>`:"")+E2.map(o=>{const x=o.x,k=o.k,st=eduStart(x);return card(x,row("Aspiration",esc(x.aspiration)||"Not entered")+row("Grade now",k&&gradeText(k)||"Add in Profile")+
+  `<p><b>Stage 1: school, until grade 12</b></p>`+(o.s.end&&o.s.end>BASE?row("Fee a month today",num(x.feem)?own(x.feem,x.feeCur):miss)+row(`Before retirement: ${yrs(o.s.pre.n)}`,sch(o,"pre"))+row(`After retirement: ${yrs(o.s.post.n)}`,sch(o,"post")):'<p class="mute">'+(k&&gradeText(k)?"School is finished.":"Add the grade in Profile.")+'</p>')+
+  `<p><b>Stage 2: college / graduation</b></p>`+row("College starts",`${st} (${yrs(Math.max(0,st-BASE))} to go)`)+row("College fee today",num(x.amount)?own(x.amount,x.currency):miss)+row("Cost in future prices",money(tot(x)))+row("College inflation",num(x.inflation)+"%"))}).join("")+
+  (E2.length?`<p class="auto">School fees before retirement are taken as part of your monthly expenses, so they are not counted twice. School fees rise ${num(cfg.schoolInfl)}% a year.</p>`:"");
  h+=head("Kids marriage","marry")+(T("marry").length&&set("Kids marriage")?`<div class="card">${set("Kids marriage")}</div>`:"")+T("marry").map(x=>{const y=goalStart(x);return card(x,row("Marriage age",num(x.at)||27)+row("Year",y?`${y} (${plural(y-BASE,"year")} to go)`:"Add child's age")+row("Expense today",num(x.amount)?own(x.amount,x.currency):miss)+row("Cost in future prices",money(tot(x)))+row("Inflation",num(x.inflation)+"%"))}).join("");
  h+=head("Home for residence","home")+T("home").map(x=>card(x,x.mode==="Rent"?row("Rent a month today",num(x.rentm)?own(x.rentm,x.currency):miss)+row("From",num(x.year)||R+" (retirement)")+row("Rent in the first year, a month",money((payments(x,R,E)[0]||{v:0}).v/12))+row("Inflation",num(x.inflation)+"%"):row("Price today",num(x.amount)?own(x.amount,x.currency):miss)+row("Buy in",num(x.year)||miss)+row("Cost in future prices",money(tot(x)))+row("Inflation",num(x.inflation)+"%"))).join("");
  h+=head("Car","car")+T("car").map(x=>card(x,row("Price today",num(x.amount)?own(x.amount,x.currency):miss)+row("Buy in",num(x.year)||R+" (retirement)")+(num(x.every)?row("Replace every",plural(num(x.every),"year")):"")+row("Cost in future prices",money(tot(x)))+row("Inflation",num(x.inflation)+"%"))).join("");
  h+=head("Other goals","goal")+T("goal").map(x=>card(x,row("Cost today",num(x.amount)?own(x.amount,x.currency):miss)+row("Needed in",num(x.year)||miss)+row("Cost in future prices",money(tot(x)))+row("Inflation",num(x.inflation)+"%"))).join("");
  const c=cfg.rCur,v=k=>has(cfg[k])?own(cfg[k],c):'<span class="mute">Not entered</span>',K=kids().filter(k=>k.grade!=="In college"&&schoolEnd(k)>R),done=K.length?Math.max(...K.map(schoolEnd)):null;
- const fees=has(cfg.school)?v("school"):K.some(k=>{const e=eduOf(k);return e&&num(e.fee)})?"Today's fee":'<span class="bad">Add value</span>';
+ const fees=has(cfg.school)?v("school"):K.some(k=>{const e=eduOf(k);return e&&num(e.feem)})?"Today's fee":'<span class="bad">Add value</span>';
  const sub=b=>`<div class="row"><button class="primary" data-cfg="${b}">Edit details</button></div></div>`;
  h+=head("Retirement 1: until kids finish school")+`<div class="card">${row("Retirement year",`${R} (${plural(Math.max(0,R-BASE),"year")} to go)`)}${K.length?K.map(k=>row(esc(k.name)+": school years left then",plural(schoolEnd(k)-R,"year"))).join("")+row("School, a month per child",fees)+row("Other expenses, a month",v("r1other"))+row("Travel, a year",v("r1travel"))+row("Miscellaneous, a month",v("r1misc"))+row("<b>Total in "+R+", a month</b>","<b>"+money(retireSpend(R).total/12)+"</b>"):'<p class="mute">No child will be in school when you retire, so Retirement 2 applies from the start.</p>'}${row("School fee inflation",num(cfg.schoolInfl)+"%")}${row("Living cost inflation",num(cfg.inflation)+"%")}${sub("ret1")}`+
  head("Retirement 2: after kids finish school")+`<div class="card">${row("From",done||R)}${row("Until both reach",`${num(cfg.life)||80} (${E})`)}${row("Expenses, a month",v("r2other"))}${row("Travel, a year",v("r2travel"))}${row("Miscellaneous, a month",v("r2misc"))}${row("<b>Total in "+(done||R)+", a month</b>","<b>"+money(retireSpend(done||R).total/12)+"</b>")}${sub("ret2")}`;
@@ -365,7 +376,7 @@ function moves(){const t=today(),S=sim({}),R=S.retire,P=[],M=[],N=[],up=nice;
  if(R-BASE<=5&&R>BASE&&retireSpend(R).total)M.push(["warn","Protect your first retirement years",`Retirement is ${plural(R-BASE,"year")} away. Consider moving the first two years of spending, about ${money(retireSpend(R).total+retireSpend(R+1).total)}, into lower-risk savings by then.`,"assets"]);
  for(const x of T("loan"))if(num(x.rate)>num(cfg.sipReturn))M.push(["warn",`Pay off ${x.name} first`,`It costs ${x.rate}%, more than the ${cfg.sipReturn}% you expect to earn.`,"cash"]);
  const idle=T("asset").filter(a=>num(a.amount)&&!num(a.growth)).map(a=>a.name);if(idle.length)N.push(["Expected return for "+idle.join(", "),"assets"]);
- const fee=kids().filter(k=>k.grade!=="In college"&&schoolEnd(k)>BASE&&!num((eduOf(k)||{}).fee)).map(k=>k.name);if(fee.length&&!has(cfg.school))N.push(["School fee for "+fee.join(" and ")+". Without it, the real shortfall is larger.","goals"]);
+ const fee=kids().filter(k=>k.grade!=="In college"&&schoolEnd(k)>BASE&&!num((eduOf(k)||{}).feem)).map(k=>k.name);if(fee.length&&!has(cfg.school))N.push(["School fee for "+fee.join(" and ")+". Without it, the real shortfall is larger.","goals"]);
  const tx=[...T("land"),...T("property")].filter(x=>!has(x.tax)).length;if(tx)N.push([`Tax when sold, for ${plural(tx,"land or housing entry").replace("entrys","entries")}`,"assets"]);
  if(!has(cfg.r1travel)&&!has(cfg.r2travel))N.push(["Travel budget in retirement","goals"]);
  return{P,M,N,need,tc,sv,mo,why}}
@@ -521,8 +532,9 @@ document.addEventListener("change",async e=>{
 
 /* ---------- storage; entries from older versions are converted when read ---------- */
 function upgrade(x){x={...x};
+ if(x.type==="edu"&&"fee" in x){if(num(x.fee)&&!num(x.feem))x.feem=Math.round(num(x.fee)/12);delete x.fee}
  if(x.type==="goal"&&x.cat){const k=kids0.find(n=>String(x.name).includes(n));
-  if(x.cat==="Education"&&k)return{id:x.id,type:"edu",child:k,aspiration:"",currency:x.currency,amount:x.amount,yrs:4,year:null,inflation:x.inflation,feeCur:"AED",fee:null,note:x.note||""};
+  if(x.cat==="Education"&&k)return{id:x.id,type:"edu",child:k,aspiration:"",currency:x.currency,amount:x.amount,yrs:4,year:null,inflation:x.inflation,feeCur:"AED",feem:null,note:x.note||""};
   if(x.cat==="Weddings"&&k)return{id:x.id,type:"marry",child:k,currency:x.currency,amount:x.amount,at:27,inflation:x.inflation,note:x.note||""}}
  if(x.goal==="Education")x.goal="Kids education";if(x.goal==="Weddings")x.goal="Kids marriage";
  if(x.type==="asset"){x.kind={"Mutual fund / SIP":"Mutual fund",Shares:"Stock",Cash:"Savings account"}[x.kind]||x.kind;
