@@ -43,8 +43,9 @@ label{display:block;margin:10px 0;font-size:14px;color:var(--mute)}label input,l
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;width:min(440px,94vw);max-height:88vh;overflow:auto}dialog::backdrop{background:#0008}dialog .row:last-child{position:sticky;bottom:-16px;background:var(--card);padding:10px 0}
 #pickl button{display:block;width:100%;margin-top:8px;min-height:46px}#pickx{width:100%;margin-top:16px}
 @media (max-width:600px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0}}
-#nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(7,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-#nav button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:10px;padding:6px 0;font-size:11px;min-width:0;color:var(--mute);background:none}#nav button[aria-current="true"]{color:var(--acc);background:var(--bg);font-weight:600}
+#nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(8,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#nav button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:10px;padding:6px 0;font-size:10px;letter-spacing:-.2px;min-width:0;color:var(--mute);background:none}#nav button[aria-current="true"]{color:var(--acc);background:var(--bg);font-weight:600}
+@media(max-width:340px){#nav button{font-size:9px}}
 #nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #fab{position:fixed;z-index:3;right:max(16px,calc(50% - 344px));bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:28px;line-height:1;padding:0;box-shadow:0 4px 14px #0005}#msg:empty{display:none}#msg{font-weight:600}
 </style>
@@ -60,7 +61,7 @@ const $=i=>document.getElementById(i),NOW=new Date(),BASE=NOW.getFullYear();
 const FR=(12-NOW.getMonth())/12; // part of this year still to come
 const FIN=NOW.getMonth()>=6?BASE+1:BASE; // year in which the current grade finishes
 const FEE=.02,PREVIEW=false;
-const DEF={home:"INR",rates:{},view:"",retireYear:BASE+20,life:80,inflation:6,schoolInfl:6,sipReturn:10,postReturn:8,rCur:"",school:null,r1other:null,r1travel:null,r1misc:null,r2other:null,r2travel:null,r2misc:null,invest:"Yes"};
+const DEF={home:"INR",rates:{},view:"",retireYear:BASE+20,life:80,inflation:6,schoolInfl:6,sipReturn:10,postReturn:8,rCur:"",school:null,r1other:null,r1travel:null,r1misc:null,r2other:null,r2travel:null,r2misc:null,invest:"Yes",emMonths:6,fillMonths:12,r0:6,r1:8};
 // currencies: cfg.home is the main one; cfg.rates[c] is how much of it one unit of c is worth
 const curs=()=>[cfg.home,...Object.keys(cfg.rates).sort()];
 const COMMON=["INR","AED","USD","SGD","EUR","GBP","SAR","QAR","OMR","KWD","BHD","AUD","CAD","NZD","CHF","JPY","CNY","HKD","MYR","THB","IDR","PHP","LKR","BDT","PKR","NPR","ZAR"];
@@ -99,6 +100,7 @@ site:{title:"Website or app",f:[F("name","Name (e.g. bank, broker, email)"),F("k
 contact:{title:"Emergency record",f:[F("name","Institution or account"),F("kind","Type","select",["Bank","Investment","Insurance","Loan","PF / CPF","Property papers","Will","Other"]),F("owner","Held by","select",OWN),F("nominee","Nominee"),F("contact","Who to contact"),F("where","Where the login or papers are kept (never the password)"),F("note","What your family should do (no passwords or account numbers)")]}
 };
 const CFG={
+bk:{title:"Bucket assumptions",f:[F("emMonths","Safety money: months of expenses and EMIs","number"),F("fillMonths","Build the safety money over how many months","number"),H("Expected return, % a year"),F("r0","Goals under 3 years","number"),F("r1","Goals 3 to 6 years","number"),F("sipReturn","Goals beyond 6 years (also used by the whole plan)","number")]},
 ret1:{title:"Retirement 1: until kids finish school",f:[F("retireYear","Retirement year","number"),F("rCur","Currency (used in both sections)","select",curs),H("Today's prices"),F("school","School, a month for each child (blank = today's fee)","number"),F("r1other","Other expenses, a month","number"),F("r1travel","Travel, a year","number"),F("r1misc","Miscellaneous, a month","number"),H("Inflation"),F("schoolInfl","School fees, % a year","number"),F("inflation","Living costs, % a year (used in both sections)","number")]},
 ret2:{title:"Retirement 2: after kids finish school",f:[F("life","Plan until both are aged","number"),H("Today's prices"),F("r2other","Expenses, a month","number"),F("r2travel","Travel, a year","number"),F("r2misc","Miscellaneous, a month","number")]},
 set:{title:"Basics and assumptions",f:[F("name","Your name"),F("city","Where you plan to retire"),H("Return on new savings and sale money"),F("sipReturn","Before retirement, % a year","number"),F("postReturn","After retirement, % a year","number"),F("invest","Invest what is left over each month","select",["Yes","No"])]},
@@ -245,9 +247,9 @@ function aiText(){const t=today(),s=sim({}),g=[];for(const k of GOALS)for(const 
  return `I am planning my family's finances. Suggest practical ways to cover the shortfall, with trade-offs, and ask me for anything missing.\n\nToday: income ${money(t.inc)}, expenses ${money(t.exp)}, EMIs ${money(t.emi)} a month. Liquid assets ${money(t.liquid)}, non-liquid ${money(t.non)}, loans ${money(t.debt)}.\nRetirement: ${s.retire}, planned until ${s.end}. First-year retirement spending ${money(retireSpend(s.retire).total/12)} a month.\nMain currency: ${cfg.home}, amounts shown in ${viewCur()}.\nAssumptions: ${cfg.sipReturn}% return before and ${cfg.postReturn}% after retirement, ${cfg.inflation}% inflation.\n\nGoals:\n${g.join("\n")}\n\nShortfall by year:\n${s.rows.filter(r=>r.short).map(r=>`- ${r.y}: ${money(r.short)}`).join("\n")||"- none"}\n\nOptions my planner found:\n${ways().W.map(w=>`- ${w.t}: ${w.ok?"covers it":"still short by "+money(w.short)+" in today's money"}`).join("\n")||"- none needed"}`}
 
 /* ---------- screens ---------- */
-const ICON={profile:"M12 4a4 4 0 1 0 .1 0M4 21c0-5 4-7 8-7s8 2 8 7",goals:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0",assets:"M4 21V10l8-6 8 6v11zM10 21v-6h4v6",cash:"M3 7h18v12H3zM3 7l13-3v3M16 13h2",playbook:"M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3",vault:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",summary:"M4 20V11M10 20V5M16 20v-7M21 20H3"};
-const TABS={profile:"Profile",goals:"Goals",assets:"Assets",cash:"Income",summary:"Summary",playbook:"Playbook",vault:"Vault"};
-const TITLE={cash:"Cash flow",playbook:"Future playbook",vault:"Family vault"};
+const ICON={invest:"M4 9h16l-2 11H6zM8 9a4 4 0 0 1 8 0M12 12v5",profile:"M12 4a4 4 0 1 0 .1 0M4 21c0-5 4-7 8-7s8 2 8 7",goals:"M12 3a9 9 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0",assets:"M4 21V10l8-6 8 6v11zM10 21v-6h4v6",cash:"M3 7h18v12H3zM3 7l13-3v3M16 13h2",playbook:"M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3",vault:"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",summary:"M4 20V11M10 20V5M16 20v-7M21 20H3"};
+const TABS={profile:"Profile",goals:"Goals",assets:"Assets",cash:"Income",invest:"Invest",summary:"Summary",playbook:"Playbook",vault:"Vault"};
+const TITLE={cash:"Cash flow",invest:"Money plan",playbook:"Future playbook",vault:"Family vault"};
 // read-only coloured summary: [colour, label, value, small text, wide]
 const tiles=L=>`<div class="tiles">${L.filter(Boolean).map(([c,l,v,t,w])=>`<div class="tile t-${c}${w?" wide":""}"><div>${l}</div><div class="v">${v}</div>${t?`<div class="s">${t}</div>`:""}</div>`).join("")}</div><p class="auto">Filled in automatically from your entries.</p>`;
 const head=(t,add,label)=>`<h2>${t}${add?`<button data-add="${add}">${label||"Add"}</button>`:""}</h2>`;
@@ -272,7 +274,8 @@ function vGoals(){const R=num(cfg.retireYear),E=lifeEnd(),all=[];
 for(const[y,n]of retSteps())all.push({x:null,n,y,m:retireSpend(y).total/12});
  all.sort((a,b)=>a.y-b.y);
  let h=[["Short term","under 3 years","pink"],["Medium term","3 to 6 years","purple"],["Long term","over 6 years","indigo"]].map(([n,d,c],i)=>{const L=all.filter(a=>term(a.y-BASE)===i);
-  return `<div class="tile t-${c} wide"><div class="r"><b>${n}</b><span>${d}</span></div>${L.map(a=>`<div class="r line"><span>${esc(a.x?nameOf(a.x):a.n)}<div class="s">${a.y}, ${plural(a.y-BASE,"year")} to go</div></span><span>${a.m!==undefined?money(a.m)+" a month":money(a.v)}</span></div>`).join("")||'<div class="s">Nothing planned</div>'}</div>`}).join("");
+  const G=L.filter(a=>a.x),R2=G.length<L.length;
+  return `<div class="tile t-${c} wide"><div class="r"><b>${n}</b><span>${d}</span></div><div class="v">${money(sum(G,a=>a.v))}</div><div class="s">Total for goals${R2?", not counting retirement monthly spending":""}</div>${L.map(a=>`<div class="r line"><span>${esc(a.x?nameOf(a.x):a.n)}<div class="s">${a.y}, ${plural(a.y-BASE,"year")} to go</div></span><span>${a.m!==undefined?money(a.m)+" a month":money(a.v)}</span></div>`).join("")||'<div class="s">Nothing planned</div>'}</div>`}).join("");
  h=`<div class="tiles">${h}</div><p class="auto">Filled in automatically from the sections below. Amounts are in future prices.</p>`;
  const set=b=>{const L=[...T("asset"),...T("land"),...T("property")].filter(a=>a.goal===b);return L.length?row("Assets set aside today",money(sum(L,a=>inr(num(a.amount)-num(a.loan),a.currency)))):""};
  const card=(x,rows)=>`<div class="card"><b>${esc(nameOf(x))}</b>${rows}<div class="row"><button class="primary" data-id="${esc(x.id)}">Edit details</button></div></div>`;
@@ -357,7 +360,7 @@ function moves(){const t=today(),S=sim({}),R=S.retire,P=[],M=[],N=[],up=nice;
  const sv=sum(T("asset").filter(a=>a.kind==="Savings account"),a=>inr(a.amount,a.currency)),mo=(retired?retireSpend(BASE).total/12:t.exp)+t.emi;
  if(mo)sv<mo*6?P.push(["warn",`Build emergency cash to ${money(mo*6)}`,`Your savings account covers ${(sv/mo).toFixed(1)} months of expenses and EMIs. Six months is a common target.`,"assets"]):P.push(["good","Emergency cash is in place",`It covers ${(sv/mo).toFixed(1)} months of expenses and EMIs.`,"assets"]);
  if(!T("protection").some(x=>x.kind==="Will"))P.push(["warn","Record your will and nominees","If you own property in more than one country, ask a lawyer whether you need a will in each.","vault"]);
- const free=t.left-t.sip;if(free>t.inc*.01&&!retired)M.push(["warn",`Put ${money(free)} a month to work`,`This is left over but not assigned to any investment. ${cfg.invest==="No"?"Your plan does not count it.":"Your plan already assumes you invest it, so it falls behind if you don't."}`,"cash"]);
+ const free=t.left-t.sip;if(free>t.inc*.01&&!retired)M.push(["warn",`Put ${money(free)} a month to work`,`This is left over but not assigned to any investment. ${cfg.invest==="No"?"Your plan does not count it.":"Your plan already assumes you invest it, so it falls behind if you don't."}`,"invest"]);
  const g=S.rows.find(r=>r.goals.length);if(t.all&&t.non/t.all>.7&&g&&T("land").length)M.push(["warn",`Plan a land sale by ${Math.max(BASE,g.y-2)}`,`${Math.round(t.non/t.all*100)}% of your assets cannot be used quickly, and ${g.goals[0].n} starts in ${g.y}. Land can take a long time to sell.`,"assets"]);
  if(R-BASE<=5&&R>BASE&&retireSpend(R).total)M.push(["warn","Protect your first retirement years",`Retirement is ${plural(R-BASE,"year")} away. Consider moving the first two years of spending, about ${money(retireSpend(R).total+retireSpend(R+1).total)}, into lower-risk savings by then.`,"assets"]);
  for(const x of T("loan"))if(num(x.rate)>num(cfg.sipReturn))M.push(["warn",`Pay off ${x.name} first`,`It costs ${x.rate}%, more than the ${cfg.sipReturn}% you expect to earn.`,"cash"]);
@@ -379,6 +382,34 @@ function vPlaybook(){const t=today(),spend=retireSpend(Math.max(BASE,num(cfg.ret
  const sl=(k,l,a,b,s,v,show)=>`<label>${l}: <b>${show}</b><input type="range" data-wi="${k}" min="${a}" max="${b}" step="${s}" value="${v}"></label>`;
  h+=head("Test your plan")+`<div class="card">${sl("later","Retire later",0,12,1,wi.later,plural(wi.later,"year"))}${sl("extra","Save more a month",0,Math.max(XM*Math.ceil((t.inc||XM)/XM),wi.extra),XM/100,wi.extra,money(wi.extra))}${sl("cut","Spend less in retirement",0,50,1,Math.round(wi.cut*100),Math.round(wi.cut*100)+"%")}${sl("eduCut","Lower the college budget",0,80,5,Math.round(wi.eduCut*100),Math.round(wi.eduCut*100)+"%")}${sl("rupee",cfg.home+" weakens against other currencies, a year",0,6,.5,wi.rupee,wi.rupee+"%")}<p class="mute">Changes here are not saved.</p></div>`+
  `<div class="card"><b>Want more ideas?</b><p class="mute">This copies a summary of your figures, without family names or anything from the vault, to paste into an AI assistant such as Claude. Nothing is sent until you paste it.</p><button id="ai">Copy summary for AI</button><textarea id="aiout" readonly hidden rows="8"></textarea></div><p class="mute">Estimates, not financial advice. Assumes ${num(cfg.sipReturn)}% return before and ${num(cfg.postReturn)}% after retirement on new savings and sale money. Kept housing is not used to pay for goals. Income tax is not calculated.</p>`;
+ return h}
+
+/* ---------- monthly money plan: spare money split into buckets by when it is needed ---------- */
+function buckets(){const t=today(),R=num(cfg.retireYear),retired=R<=BASE,S=Math.max(0,t.left),E=lifeEnd();
+ const target=num(cfg.emMonths)*((retired?retireSpend(BASE).total/12:t.exp)+t.emi),sv=sum(T("asset").filter(a=>a.kind==="Savings account"),a=>inr(a.amount,a.currency)),gap=Math.max(0,target-sv),fill=Math.max(1,Math.round(num(cfg.fillMonths))||12),safety=Math.min(S,gap/fill);
+ let avail=Math.max(0,t.liquid-Math.min(sv,target));const start=avail,all=[];
+ for(const k of GOALS)for(const x of T(k)){const P=payments(x,R,E);if(P.length)all.push({n:nameOf(x),y:P[0].y,v:sum(P,p=>p.v),c:x.currency})}
+ if(!retired&&retireSpend(R).total)all.push({n:"First 2 years of retirement",y:R,v:retireSpend(R).total+retireSpend(R+1).total,c:cfg.rCur||cfg.home});
+ all.sort((a,b)=>a.y-b.y);
+ const B=[["Short term","under 3 years","pink",num(cfg.r0),"Savings, fixed deposits or short-term debt funds. The aim is that the money is there on the day."],["Medium term","3 to 6 years","purple",num(cfg.r1),"Mostly deposits and debt funds, with a smaller share in equity funds."],["Long term","over 6 years","indigo",num(cfg.sipReturn),"Mostly diversified equity funds, such as broad index funds. Move to safer places as each date gets close."]].map(([name,when,col,r,where],i)=>{
+  const L=all.filter(a=>term(a.y-BASE)===i);let need=0,used=0,late=0;
+  for(const g of L){const grow=Math.pow(1+r/100,Math.max(0,g.y-BASE)),use=Math.min(avail,g.v/grow);avail-=use;used+=use;const rem=g.v-use*grow;if(rem<1)continue;
+   const toGoal=Math.max(1,monthsTo(g.y-1)),n=retired?0:Math.min(toGoal,Math.max(0,monthsTo(R-1))),m=r/1200;
+   if(!n){late+=rem;continue}const fv=rem/Math.pow(1+r/100,(toGoal-n)/12);need+=m?fv*m/(Math.pow(1+m,n)-1):fv/n}
+  return{name,when,col,r,where,L,need,used,late,cur:[...new Set(L.map(a=>a.c).filter(c=>c&&c!==cfg.home))]}});
+ let a=S-safety,b=S;for(const x of B){x.now=Math.min(a,x.need);a-=x.now;x.then=Math.min(b,x.need);b-=x.then}
+ return{t,R,retired,S,target,sv,gap,fill,safety,B,restNow:a,restThen:b,start,left:avail}}
+function vInvest(){const q=buckets(),t=q.t;
+ if(!t.inc)return `<div class="card"><b>Your money plan builds itself.</b><p class="mute">Add your income and expenses first.</p></div>`;
+ const need=sum(q.B,x=>x.need),short=Math.max(0,need-q.S),late=sum(q.B,x=>x.late),after=q.gap?`After ${plural(q.fill,"month")}`:"";
+ let h=tiles([["green","Spare money a month",money(q.S),t.sip?"Includes "+money(t.sip)+" you already invest":"",1],["purple","Goals need, a month",money(need),q.retired?"No new saving after retirement":"Saving until "+q.R],[short?"red":"teal",short?"Not covered, a month":"Spare after goals",money(short||q.restThen),after]]);
+ if(!q.S)h+=`<div class="card mv m-bad"><b>There is no spare money to split.</b><p>Your expenses and EMIs take all of your income.</p></div>`;
+ const put=(now,then)=>q.gap?row("Put in now, a month","<b>"+money(now)+"</b>")+row(`From month ${q.fill+1}`,"<b>"+money(then)+"</b>"):row("Put in, a month","<b>"+money(then)+"</b>");
+ h+=head("Your buckets")+`<div class="card"><b>1. Safety money</b><p class="mute">Savings account or a deposit you can break the same day.</p>${row(`Target: ${num(cfg.emMonths)} months`,money(q.target))}${row("You have",money(q.sv))}${q.gap?row("Put in now, a month","<b>"+money(q.safety)+"</b>")+row(`From month ${q.fill+1}`,"<b>"+money(0)+"</b>"):'<div class="good">Full. Nothing to add.</div>'}</div>`+
+ q.B.map((x,i)=>`<div class="card"><b>${i+2}. ${x.name}, ${x.when}</b><p class="mute">${x.where} Assumes ${x.r}% a year.</p>${x.L.length?x.L.map(g=>row(esc(g.n)+`, ${g.y}`,money(g.v))).join("")+(x.used>1?row("Covered by savings you already have",money(x.used)+" today","good"):"")+put(x.now,x.then)+(x.need-x.then>1?`<div class="bad">Needs ${money(x.need)} a month. Short by ${money(x.need-x.then)}.</div>`:x.need-x.now>1?`<div class="good">Enough from month ${q.fill+1}. Until then it gets ${money(x.need-x.now)} a month less than it needs.</div>`:`<div class="good">On track with this amount.</div>`)+(x.late>1?`<div class="bad">${money(x.late)} cannot be saved from salary in time.</div>`:"")+(x.cur.length?`<p class="mute">Some of this is priced in ${esc(x.cur.join(", "))}. Think about how much to keep in that currency.</p>`:""):'<div class="mute">Nothing planned here, so nothing to put in.</div>'}</div>`).join("")+
+ ((q.restNow>1||q.restThen>1)?`<div class="card"><b>5. Extra for later years</b><p class="mute">For retirement beyond the first 2 years. Invest like the long-term bucket.</p>${put(q.restNow,q.restThen)}</div>`:"")+
+ (short>1||late>1?`<div class="card mv m-warn"><b>Savings alone do not cover everything</b><p>Property and land are not counted here. The Playbook shows other ways, such as retiring later, renting out or selling.</p><div class="row"><button data-tab="playbook">Open Playbook</button></div></div>`:"")+
+ `<div class="card"><div class="row"><button class="primary" data-cfg="bk">Change assumptions</button></div></div><p class="mute">Estimates from general rules of thumb, not financial advice. Returns are not guaranteed, and income tax is not counted. The Summary tab assumes all spare money earns ${num(cfg.sipReturn)}%, so safer buckets may leave you with less than it shows. Check with a licensed adviser before choosing products.</p>`;
  return h}
 
 /* ---------- vault: AES-GCM, key made from the passphrase; nothing readable is stored ---------- */
@@ -424,7 +455,7 @@ function render(){
  $("title").textContent=TITLE[tab]||TABS[tab];const C=curs();$("cur").innerHTML=C.map(c=>`<option ${c===viewCur()?"selected":""}>${esc(c)}</option>`).join("");$("curw").hidden=C.length<2;
  const miss=[...usedCurs()].filter(c=>c!==cfg.home&&!num(cfg.rates[c]));
  const open=[...document.querySelectorAll("#view details")].map(d=>d.open);
- $("view").innerHTML=(miss.length?`<div class="card mv m-bad"><b>Add a rate for ${esc(miss.join(", "))}</b><p>Entries in ${miss.length>1?"these currencies":"this currency"} are left out of every total until you do.</p>${miss.map(c=>`<button class="primary" data-fx="${esc(c)}">Add ${esc(c)}</button>`).join(" ")}</div>`:"")+{profile:vProfile,goals:vGoals,assets:vAssets,cash:vCash,summary:vSummary,playbook:vPlaybook,vault:vVault}[tab]();
+ $("view").innerHTML=(miss.length?`<div class="card mv m-bad"><b>Add a rate for ${esc(miss.join(", "))}</b><p>Entries in ${miss.length>1?"these currencies":"this currency"} are left out of every total until you do.</p>${miss.map(c=>`<button class="primary" data-fx="${esc(c)}">Add ${esc(c)}</button>`).join(" ")}</div>`:"")+{profile:vProfile,goals:vGoals,assets:vAssets,cash:vCash,invest:vInvest,summary:vSummary,playbook:vPlaybook,vault:vVault}[tab]();
  const D=document.querySelectorAll("#view details");if(D.length===open.length)D.forEach((d,i)=>d.open=open[i]);
  $("fab").hidden=!["goals","assets","cash"].includes(tab)}
 
