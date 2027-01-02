@@ -1,1 +1,1 @@
-{"name": "Money planner", "short_name": "Money", "start_url": "./", "display": "standalone", "background_color": "#f3f6f5", "theme_color": "#0b6e6a", "icons": [{"src": "icon.png", "sizes": "1024x1024", "type": "image/png"}]}
+{"name": "Fire to Freedom", "short_name": "F2F", "start_url": "./", "display": "standalone", "background_color": "#0a0f1f", "theme_color": "#141b30", "icons": [{"src": "icon.png", "sizes": "1024x1024", "type": "image/png"}]}
